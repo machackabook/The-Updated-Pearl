@@ -341,6 +341,37 @@
           <div class="flex justify-between"><span class="text-slate-400">V₅ GEODESIC LINK:</span><span id="pool-v5-link-ui" class="text-purple-300">Active (312 ↔ Node)</span></div>
         </div>
 
+        <!-- Offline Mined Block Tickets -> Submit to Rails on File -->
+        <div class="rounded-xl bg-slate-900/75 border border-cyan-500/35 p-3 space-y-2 mono text-[10px]">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-cyan-300 font-semibold uppercase tracking-wider">Offline Block Tickets → Rails</span>
+            <span id="ticket-rails-mode" class="text-amber-300 text-[8.5px] tabular-nums">RAILS: CHECKING…</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[9.5px] tabular-nums">
+            <div class="bg-slate-950 px-2 py-1 rounded border border-slate-800 flex justify-between">
+              <span class="text-slate-400">PENDING BLKS:</span>
+              <span id="ticket-pending-count" class="text-amber-300 font-semibold">0</span>
+            </div>
+            <div class="bg-slate-950 px-2 py-1 rounded border border-slate-800 flex justify-between">
+              <span class="text-slate-400">SETTLED TKTS:</span>
+              <span id="ticket-settled-count" class="text-emerald-300 font-semibold">0</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <select id="ticket-rail-select" class="flex-1 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-cyan-200 text-[9px] outline-none">
+              <option value="both" selected>ALL RAILS ON FILE (STRIPE + COINBASE)</option>
+              <option value="stripe">STRIPE RAIL ONLY</option>
+              <option value="coinbase">COINBASE RAIL ONLY</option>
+            </select>
+            <button id="btn-scan-offline-tickets" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600 text-[9px] font-semibold whitespace-nowrap">SCAN LOGS</button>
+          </div>
+          <button id="btn-submit-offline-tickets" type="button" class="w-full py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 border border-cyan-400/45 text-[9.5px] font-semibold">SUBMIT LOGGED BLOCKS AS TICKETS → RAILS</button>
+          <div id="ticket-submit-status" class="text-[9px] text-slate-300 leading-snug bg-slate-950 px-2 py-1.5 rounded border border-slate-800">
+            Scanning browser logs, IndexedDB vault &amp; active blocks for unsubmitted tickets…
+          </div>
+          <div id="ticket-receipts-list" class="space-y-1 max-h-24 overflow-y-auto custom-scroll text-[8.5px]"></div>
+        </div>
+
         <!-- NIST & Bitcoin Golden-Vector CERTIFY Gate -->
         <div class="rounded-xl bg-slate-900/75 border border-amber-500/30 p-3 space-y-1.5 mono text-[10.5px]">
           <div class="flex items-center justify-between">
@@ -480,6 +511,33 @@
             <label>XW <input id="rot-xw" type="range" min="-1" max="1" step="0.05" value="0.22" class="w-full"></label>
             <label>YW <input id="rot-yw" type="range" min="-1" max="1" step="0.05" value="-0.18" class="w-full"></label>
             <label>ZW <input id="rot-zw" type="range" min="-1" max="1" step="0.05" value="0.14" class="w-full"></label>
+          </div>
+          <!-- Custom 4D Rotation Presets (Dynamic Live-Animation Switcher) -->
+          <div class="pt-2.5 border-t border-slate-800/90 space-y-2 mono text-[10px]">
+            <div class="flex justify-between items-center gap-1">
+              <span class="text-cyan-300 font-semibold uppercase tracking-wider">4D Rotation Presets · Live Switch</span>
+              <span id="rot4d-morph-badge" class="text-[8.5px] text-emerald-300 tabular-nums">IDLE</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <select id="rot4d-preset-select" class="flex-1 bg-slate-950 border border-sky-500/35 rounded px-2 py-1 text-cyan-100 text-[9.5px] outline-none"></select>
+              <button id="btn-rot4d-apply" type="button" class="px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/45 text-[9px] font-semibold">SWITCH</button>
+              <button id="btn-rot4d-cycle" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-600 text-[9px] font-semibold whitespace-nowrap">CYCLE: OFF</button>
+            </div>
+            <div id="rot4d-quick-pills" class="flex flex-wrap gap-1"></div>
+            <div class="flex items-center gap-1">
+              <input id="rot4d-preset-name" type="text" maxlength="40" placeholder="Custom preset name (e.g. Hyper Spin)…" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-[9.5px] outline-none">
+              <button id="btn-rot4d-save" type="button" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/45 text-[9px] font-semibold whitespace-nowrap">SAVE</button>
+              <button id="btn-rot4d-delete" type="button" class="px-1.5 py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 text-[9px] font-semibold">DEL</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 items-center text-[8.5px] text-slate-300">
+              <label class="flex items-center gap-1 cursor-pointer"><input id="chk-rot4d-morph" type="checkbox" checked class="accent-cyan-400"><span>Smooth Live Morph</span></label>
+              <label class="flex items-center gap-1 cursor-pointer"><input id="chk-rot4d-include-rose" type="checkbox" checked class="accent-purple-400"><span>Sync W / RP⁴ / Rose</span></label>
+            </div>
+            <div>
+              <div class="flex justify-between text-[8.5px] text-slate-400"><span>Morph Transition Speed</span><span id="lbl-rot4d-morph-rate" class="text-cyan-300">4.0×</span></div>
+              <input id="rng-rot4d-morph-rate" type="range" min="1" max="12" step="0.5" value="4" class="w-full">
+            </div>
+            <div id="rot4d-preset-status" class="text-[8.5px] text-slate-400 truncate">Active: Prime Fold Baseline · Ready for live switching</div>
           </div>
         </div>
 
@@ -894,6 +952,10 @@
             <button id="btn-evolve-fault" class="col-span-2 py-1.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/40 font-semibold">FAULT + ATOMIC ROLLBACK</button>
           </div>
           <input id="snap-file-input" type="file" accept=".json,application/json" class="hidden">
+          <div class="pt-1 border-t border-slate-800 space-y-1">
+            <button id="btn-audit-submit-offline-tickets" type="button" class="w-full py-1.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/45 text-[9px] font-semibold">SUBMIT LOGGED OFFLINE BLOCKS → RAILS ON FILE</button>
+            <div id="audit-ticket-sync-status" class="text-[8.5px] text-slate-400 truncate">Offline ticket reconciliation ready.</div>
+          </div>
           <div id="audit-log-readout" class="bg-slate-950 p-2 rounded border border-slate-800 text-[9.5px] text-slate-300 max-h-28 overflow-y-auto custom-scroll"></div>
         </div>
 
@@ -1205,17 +1267,22 @@
           <div id="drive-quota-summary-ui" class="bg-slate-950 px-2 py-1 rounded border border-slate-800 text-[8.5px] text-slate-400 tabular-nums">
             Drive Storage Quota: Sign in to verify 384 GiB / 192 GiB capacity.
           </div>
-          <!-- Post-Auth / g.co Redirect Workspace Capabilities Prompt -->
+          <!-- Post-Auth / Mass Google Integrations Accept Prompt -->
+          <div class="flex gap-1 text-[8.5px]">
+            <button id="btn-google-mass-accept-open" type="button" class="flex-1 py-1 px-2 rounded bg-gradient-to-r from-emerald-500/25 via-sky-500/25 to-indigo-500/25 hover:from-emerald-500/35 hover:to-indigo-500/35 text-emerald-100 border border-emerald-400/50 font-semibold">
+              MASS ACCEPT ALL GOOGLE INTEGRATIONS (19 SCOPES)
+            </button>
+          </div>
           <div id="workspace-postauth-prompt" class="hidden bg-sky-950/55 border border-sky-400/45 rounded p-2 space-y-1 text-[8.5px]">
             <div class="flex justify-between items-center gap-1">
               <span class="text-sky-200 font-semibold uppercase">Workspace Capabilities Prompt</span>
               <span id="workspace-postauth-account" class="text-emerald-300 truncate max-w-[140px]">Signed In</span>
             </div>
             <div class="text-slate-300 leading-snug">
-              Enable all 19 Workspace scopes (Drive, Docs, Meet, Sheets, Gmail, Calendar, Tasks, Slides, Forms) and auto-mount database?
+              Accept all 19 Workspace integrations (Drive, Docs, Meet, Sheets, Gmail, Calendar, Tasks, Slides, Forms) and start continuous runtime synthesis?
             </div>
             <div class="flex gap-1">
-              <button id="btn-workspace-postauth-upgrade" type="button" class="flex-1 py-1 px-1.5 rounded bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 font-semibold">GRANT WORKSPACE SCOPES</button>
+              <button id="btn-workspace-postauth-upgrade" type="button" class="flex-1 py-1 px-1.5 rounded bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 font-semibold">ACCEPT ALL &amp; MOUNT</button>
               <button id="btn-workspace-postauth-dismiss" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold">DISMISS</button>
             </div>
           </div>
@@ -1235,6 +1302,94 @@
           </div>
           <div id="drive-match-list" class="space-y-1 max-h-28 overflow-y-auto custom-scroll text-[9px]">
             <div class="text-slate-500 p-1">Sign in with Google and click SCAN DRIVE to match exact per-provider packages.</div>
+          </div>
+
+          <!-- Deep Google Drive & Archive Knowledge Crawler + Integrated Archive Algorithms Engine -->
+          <div class="pt-2 border-t border-indigo-500/30 space-y-1.5">
+            <div class="flex justify-between items-center gap-1">
+              <span class="text-indigo-300 font-semibold uppercase text-[9px]">Drive &amp; Archive Knowledge Integrator</span>
+              <span id="drive-alg-status-badge" class="text-[8px] font-semibold text-emerald-300 tabular-nums">5 ALGORITHMS ACTIVE</span>
+            </div>
+            <div class="bg-slate-950/90 px-2 py-1 rounded border border-indigo-500/25 text-[8px] text-slate-300 leading-snug">
+              <span class="text-indigo-300 font-semibold">5-Axis File Discernment:</span> Files are scored by [1] Code Structure (AST/defs), [2] Arbitrage &amp; AMM Spread Signals, [3] Mining/Consensus/Crypto Proofs, [4] AI/Lattice Math, &amp; [5] Equation/Recency Density.
+            </div>
+            <div class="grid grid-cols-2 gap-1 text-[8.5px]">
+              <button id="btn-drive-deep-crawl" type="button" class="py-1 px-1.5 rounded bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/45 font-semibold">DEEP CRAWL DRIVE</button>
+              <button id="btn-archive-synthesize" type="button" class="py-1 px-1.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 font-semibold">SYNTHESIZE ARCHIVE (39)</button>
+              <button id="btn-alg-verify-suite" type="button" class="py-1 px-1.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 font-semibold">VERIFY MMR+6-LOOP+4D</button>
+              <button id="btn-drive-integrate-all" type="button" class="py-1 px-1.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-semibold" disabled>INTEGRATE ALL</button>
+            </div>
+            <div id="drive-alg-verify-out" class="bg-slate-950 p-1.5 rounded border border-slate-800 text-[8px] text-emerald-200/90 leading-snug space-y-0.5">
+              Click VERIFY MMR+6-LOOP+4D to execute live mathematical proofs (MMR inclusion, prefix consistency, GF(256), U(97152), 4D inverse &amp; MoE gating).
+            </div>
+            <div id="drive-synthesis-out" class="space-y-1 max-h-44 overflow-y-auto custom-scroll text-[8.5px] bg-slate-950/90 p-1.5 rounded border border-slate-800">
+              <div class="text-slate-500">Click DEEP CRAWL DRIVE (when signed in) or SYNTHESIZE ARCHIVE (39) to distill algorithms, concepts, and Engram snippets with Gemini.</div>
+            </div>
+          </div>
+
+          <!-- LR=99 Continuous Runtime Loop (Mining + Arbitrage), Local Device Files & MCP Points -->
+          <div class="pt-2 border-t border-emerald-500/30 space-y-2">
+            <div class="flex justify-between items-center gap-1">
+              <span class="text-emerald-300 font-semibold uppercase text-[9px]">Continuous Runtime · LR=99 · Arbitrage</span>
+              <span id="runtime-autonomy-badge" class="text-[8px] font-semibold text-emerald-300 tabular-nums">AUTO-LOOP ACTIVE · LR 99</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[8.5px] bg-slate-950 p-1.5 rounded border border-slate-800">
+              <label class="flex flex-col gap-0.5 text-slate-300">
+                <span class="flex justify-between"><span>Learning Rate</span><span id="lbl-autonomy-lr" class="text-emerald-300 font-semibold tabular-nums">99 / 99</span></span>
+                <input id="rng-autonomy-lr" type="range" min="1" max="99" value="99" class="accent-emerald-400 h-1.5">
+              </label>
+              <label class="flex flex-col gap-0.5 text-slate-300">
+                <span class="flex justify-between"><span>Arb Floor (bps)</span><span id="lbl-autonomy-arb" class="text-cyan-300 font-semibold tabular-nums">1.5 bps</span></span>
+                <input id="rng-autonomy-arb" type="range" min="0.5" max="10" step="0.5" value="1.5" class="accent-cyan-400 h-1.5">
+              </label>
+              <label class="flex flex-col gap-0.5 text-slate-300">
+                <span>Crawl Pages (1-10)</span>
+                <input id="inp-autonomy-pages" type="number" min="1" max="10" value="8" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-100 text-[8.5px]">
+              </label>
+              <label class="flex flex-col gap-0.5 text-slate-300">
+                <span>Loop Interval (s)</span>
+                <input id="inp-autonomy-interval" type="number" min="15" max="300" value="45" class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-slate-100 text-[8.5px]">
+              </label>
+            </div>
+            <div class="flex gap-1 text-[8.5px]">
+              <button id="btn-runtime-loop-toggle" type="button" class="py-1 px-2 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 font-semibold">PAUSE AUTO-LOOP</button>
+              <button id="btn-runtime-cycle-now" type="button" class="flex-1 py-1 px-2 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 font-semibold">RUN ARB + MINING CYCLE NOW</button>
+            </div>
+            <div id="runtime-cycle-status-out" class="bg-slate-950 p-1.5 rounded border border-slate-800 text-[8px] text-cyan-200 leading-snug">
+              Waiting for first continuous LR=99 arbitrage &amp; mining cycle…
+            </div>
+
+            <!-- Local Device File & Folder Access -->
+            <div class="pt-1.5 border-t border-slate-800/80 space-y-1">
+              <div class="flex justify-between items-center gap-1">
+                <span class="text-amber-300 font-semibold uppercase text-[8.5px]">Local Device File Access</span>
+                <span id="device-files-badge" class="text-[8px] text-slate-400 tabular-nums">NO DEVICE FOLDER</span>
+              </div>
+              <input id="device-folder-fallback-input" type="file" webkitdirectory multiple class="hidden">
+              <input id="device-files-fallback-input" type="file" multiple class="hidden">
+              <div class="grid grid-cols-3 gap-1 text-[8px]">
+                <button id="btn-device-pick-folder" type="button" class="py-1 px-1.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 font-semibold">GRANT FOLDER</button>
+                <button id="btn-device-pick-files" type="button" class="py-1 px-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold">PICK FILES</button>
+                <button id="btn-device-synthesize" type="button" class="py-1 px-1.5 rounded bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 font-semibold" disabled>GEMINI SYNTH</button>
+              </div>
+              <div id="device-files-list" class="max-h-24 overflow-y-auto custom-scroll bg-slate-950 p-1 rounded border border-slate-800 text-[8px] text-slate-400">
+                Grant local folder or file access so GAIA can continuously discern &amp; synthesize algorithms from your device.
+              </div>
+            </div>
+
+            <!-- MCP Endpoints ("MCP Points") Connector -->
+            <div class="pt-1.5 border-t border-slate-800/80 space-y-1">
+              <div class="flex justify-between items-center gap-1">
+                <span class="text-purple-300 font-semibold uppercase text-[8.5px]">MCP Points (Model Context Protocol)</span>
+                <span id="mcp-points-badge" class="text-[8px] text-emerald-300 tabular-nums">1 ACTIVE</span>
+              </div>
+              <div class="flex gap-1 text-[8px]">
+                <input id="mcp-endpoint-name" type="text" placeholder="Point Name" class="w-24 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 outline-none">
+                <input id="mcp-endpoint-url" type="url" placeholder="https://host/mcp or http://localhost:4000/mcp" class="flex-1 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-slate-100 outline-none">
+                <button id="btn-mcp-add" type="button" class="px-2 py-1 rounded bg-purple-500/25 hover:bg-purple-500/35 text-purple-200 border border-purple-400/45 font-semibold">+MCP</button>
+              </div>
+              <div id="mcp-endpoints-list" class="space-y-1 max-h-28 overflow-y-auto custom-scroll text-[8px]"></div>
+            </div>
           </div>
 
           <!-- 384 GiB 8-Sparse-Fusion Virtual Disk + Clip-Path Selective Mount + rclone.conf -->
@@ -2653,6 +2808,17 @@
                 tx.objectStore('receipts').put(receipt);
                 this.persistedCount++;
               } catch (_) {}
+            },
+            async loadAllReceipts() {
+              if (!this.db || !this.db.objectStoreNames.contains('receipts')) return [];
+              return new Promise((resolve) => {
+                try {
+                  const tx = this.db.transaction('receipts', 'readonly');
+                  const req = tx.objectStore('receipts').getAll();
+                  req.onsuccess = () => resolve(req.result || []);
+                  req.onerror = () => resolve([]);
+                } catch (_) { resolve([]); }
+              });
             }
           };
 
@@ -2802,11 +2968,14 @@
             rp4H: 1.0,
             autoOrbit: true,
             inverseScalar: false,
+            activePalette: 'quantum',
             roseEigenstates: 7,
             roseCoherence: 0.88,
             angles: { xy: 0, xz: 0, yz: 0, xw: 0, yw: 0, zw: 0 },
             rotSpeed: { xy: 0.15, xz: 0.10, yz: 0.08, xw: 0.22, yw: -0.18, zw: 0.14 }
           };
+
+          let active4DRotationTransition = null;
 
           const PALETTES = {
             quantum: { a: new THREE.Color(0x00f5ff), b: new THREE.Color(0x8b5cf6), c: new THREE.Color(0xf43f5e) },
@@ -2825,7 +2994,9 @@
           };
 
           function applyPalette(name) {
-            const p = PALETTES[name] || PALETTES.quantum;
+            const safeName = PALETTES[name] ? name : 'quantum';
+            state.activePalette = safeName;
+            const p = PALETTES[safeName];
             shared4DUniforms.uColA.value.copy(p.a);
             shared4DUniforms.uColB.value.copy(p.b);
             shared4DUniforms.uColC.value.copy(p.c);
@@ -4546,7 +4717,7 @@
               };
 
               // Push over live WebSocket Stratum socket if open
-              if (typeof submitStratumShare === 'function') {
+              if (this.connected && typeof submitStratumShare === 'function') {
                 submitStratumShare({
                   jsonrpc: '2.0',
                   id: Date.now(),
@@ -4555,16 +4726,18 @@
                 });
               }
 
-              // Always settle authoritative REST receipt for deterministic linear workflow chaining
+              // Always settle authoritative REST receipt when connected; queue durably as offline ticket when disconnected
               let result = null;
-              try {
-                const res = await fetch('/mining/pow', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(payload)
-                });
-                result = await res.json();
-              } catch (_) {}
+              if (this.connected && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+                try {
+                  const res = await fetch('/mining/pow', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                  });
+                  result = await res.json();
+                } catch (_) {}
+              }
 
               if (result && result.ok) {
                 this.sharesSubmitted = result.sharesSubmitted;
@@ -4573,6 +4746,7 @@
                   this.lastBonusTau = Number(result.poolBonusTau || 0.005);
                   this.totalPoolBonusTau = Number((this.totalPoolBonusTau + this.lastBonusTau).toFixed(6));
                   this.lastVfProof = result.zkVrfProof || this.lastVfProof;
+                  window.__gaiaMarkBlockTicketSubmitted?.(blockIndex, blockHash, nonce);
                 } else {
                   this.sharesRejected++;
                   this.lastBonusTau = 0;
@@ -4583,6 +4757,17 @@
                 this.lastBonusTau = 0.0061;
                 this.totalPoolBonusTau = Number((this.totalPoolBonusTau + this.lastBonusTau).toFixed(6));
                 this.lastVfProof = sha256Hex(`ZK_VRF_SHARE|${blockIndex}|${nonce}|${blockHash}`);
+                window.__gaiaRecordOfflineMinedBlock?.({
+                  ticketId: `TKT-BLK-${String(blockIndex).padStart(5, '0')}-${String(nonce).slice(0, 4)}`,
+                  blockIndex,
+                  nonce,
+                  blockHash,
+                  zeroBits,
+                  headerPrefix: payload.headerPrefix,
+                  poolId: this.activePoolId,
+                  source: 'OFFLINE_MINER_QUEUE',
+                  minedAt: new Date().toISOString()
+                });
               }
 
               this.updateUI();
@@ -7129,11 +7314,25 @@
           // =========================================================================
           // 11. UI EVENT BINDINGS (SOLVER, 3-ECC, AUDIT, POLYGLOT TERMINAL)
           // =========================================================================
+          const AUDIT_LOG_STORAGE_KEY = 'gaia_audit_history_v1';
+          let persistedAuditHistory = [];
+          try {
+            const rawAudit = localStorage.getItem(AUDIT_LOG_STORAGE_KEY);
+            const parsedAudit = rawAudit ? JSON.parse(rawAudit) : [];
+            if (Array.isArray(parsedAudit)) persistedAuditHistory = parsedAudit.slice(0, 400);
+          } catch (_) {}
+
           function appendAuditLog(msg) {
+            const stamped = `[${new Date().toISOString().slice(11, 19)}] ${msg}`;
+            persistedAuditHistory.unshift(stamped);
+            if (persistedAuditHistory.length > 400) persistedAuditHistory.length = 400;
+            try {
+              localStorage.setItem(AUDIT_LOG_STORAGE_KEY, JSON.stringify(persistedAuditHistory));
+            } catch (_) {}
             const el = document.getElementById('audit-log-readout');
             if (!el) return;
             const line = document.createElement('div');
-            line.textContent = `[${new Date().toISOString().slice(11, 19)}] ${msg}`;
+            line.textContent = stamped;
             el.prepend(line);
           }
 
@@ -9215,6 +9414,7 @@
                 if (poolUi) poolUi.textContent = `32 Nodes (Stratum Connected · ${localShareBuffer.length} buffered)`;
                 appendAuditLog(`STRATUM WebSocket: Connected. Flushing ${localShareBuffer.length} buffered shares.`);
                 flushShareBuffer();
+                setTimeout(() => { void window.offlineTicketReconciler?.autoFlushIfConnected?.(); }, 600);
               };
               stratumWs.onmessage = (event) => {
                 try {
@@ -9375,6 +9575,7 @@
               miningPoolState.updateUI();
               e.target.textContent = 'POOL: CONNECTED';
               appendAuditLog('STRATUM WebSocket: Reconnecting to pool endpoint.');
+              setTimeout(() => { void window.offlineTicketReconciler?.autoFlushIfConnected?.(); }, 450);
             }
           });
           document.getElementById('btn-mine-burst').addEventListener('click', () => {
@@ -9635,6 +9836,45 @@
                 outcome = e2eRes
                   ? `PoW E2E (${rail}): nonce=${e2eRes.powProof.nonce} (${e2eRes.powProof.zeroBits}b) -> ${e2eRes.poolResult.poolId} -> ${e2eRes.settlement.provider}[${e2eRes.settlement.mode}] ${e2eRes.settlement.chargeId}`
                   : `PoW E2E (${rail}) executed`;
+              } else if (name === 'crawlAndIntegrateGoogleDrive') {
+                const rawSrc = String(args.source || 'GOOGLE_DRIVE').toUpperCase();
+                const wantSource = rawSrc === 'LOCAL_ARCHIVE' ? 'LOCAL_ARCHIVE' : rawSrc === 'LOCAL_DEVICE' ? 'LOCAL_DEVICE' : 'GOOGLE_DRIVE';
+                const autoInt = args.autoIntegrate !== false;
+                const crawlOutcome = await window.__gaiaRunDriveKnowledgeCrawl?.(wantSource, autoInt);
+                outcome = crawlOutcome || `Drive/Device/Archive knowledge synthesis (${wantSource}) finished`;
+              } else if (name === 'setAutonomyLearningRateAndLoop') {
+                const rt = window.GaiaRuntimeAutonomy;
+                if (rt) {
+                  const updated = await rt.updateConfig({
+                    ...(args.learningRate !== undefined ? { learningRate: Number(args.learningRate) } : {}),
+                    ...(typeof args.continuousLoopEnabled === 'boolean' ? { continuousLoopEnabled: args.continuousLoopEnabled } : {}),
+                    ...(args.crawlDepthPages !== undefined ? { crawlDepthPages: Number(args.crawlDepthPages) } : {}),
+                  });
+                  outcome = `Autonomy updated: Learning Rate=${updated.learningRate}/99, Loop=${updated.continuousLoopEnabled ? 'ACTIVE' : 'PAUSED'}, CrawlDepth=${updated.crawlDepthPages}p`;
+                }
+              } else if (name === 'runArbitrageAndMiningCycle') {
+                const rt = window.GaiaRuntimeAutonomy;
+                if (rt) {
+                  const cyc = await rt.runContinuousCycle(String(args.triggerReason || 'GEMINI_VOICE'));
+                  if (cyc.arbitrage?.recommendedPoolId && cyc.arbitrage.recommendedPoolId !== miningPoolState.activePoolId) {
+                    await miningPoolState.selectPool(cyc.arbitrage.recommendedPoolId);
+                  }
+                  outcome = cyc.note;
+                }
+              } else if (name === 'invokeMcpEndpointTool') {
+                const rt = window.GaiaRuntimeAutonomy;
+                if (rt) {
+                  const epId = String(args.endpointId || 'MCP-GAIA-CORE');
+                  const toolName = String(args.toolName || 'gaia.arbitrage.quote');
+                  const res = await rt.callMcpTool({ endpointId: epId, toolName });
+                  outcome = res.ok ? (res.summary || JSON.stringify(res.result).slice(0, 120)) : `MCP error: ${res.error}`;
+                }
+              } else if (name === 'submitOfflineMinedTickets') {
+                const targetRail = String(args.rail || 'both').toLowerCase();
+                if (window.offlineTicketReconciler) {
+                  const batchRes = await window.offlineTicketReconciler.submitAllPending({ rail: targetRail });
+                  outcome = batchRes?.summary || `Offline mined block tickets processed (${targetRail})`;
+                }
               }
               appendAuditLog(`AI AUTONOMOUS TOOL [${name}]: ${outcome}`);
               void refreshDecisionLedgerUI();
@@ -10491,9 +10731,628 @@
           });
           ['xy', 'xz', 'yz', 'xw', 'yw', 'zw'].forEach(pl => {
             document.getElementById(`rot-${pl}`).addEventListener('input', (e) => {
+              active4DRotationTransition = null;
               state.rotSpeed[pl] = parseFloat(e.target.value);
+              const morphBadge = document.getElementById('rot4d-morph-badge');
+              if (morphBadge) morphBadge.textContent = 'MANUAL';
             });
           });
+
+          // =========================================================================
+          // CUSTOM 4D ROTATION PRESETS & DYNAMIC LIVE-ANIMATION SWITCHER
+          // =========================================================================
+          const PRESET_4D_STORAGE_KEY = 'gaia_4d_rotation_presets_v1';
+          const BUILTIN_4D_PRESETS = [
+            {
+              id: 'builtin-prime-fold',
+              name: 'Prime Fold Baseline',
+              builtIn: true,
+              rotSpeed: { xy: 0.15, xz: 0.10, yz: 0.08, xw: 0.22, yw: -0.18, zw: 0.14 },
+              wDist: 2.8,
+              rp4H: 1.0,
+              roseEigenstates: 7,
+              roseCoherence: 0.88,
+              palette: 'quantum'
+            },
+            {
+              id: 'builtin-hypercube-vortex',
+              name: 'Hypercube Vortex XW+',
+              builtIn: true,
+              rotSpeed: { xy: 0.35, xz: -0.25, yz: 0.18, xw: 0.85, yw: -0.55, zw: 0.65 },
+              wDist: 2.4,
+              rp4H: 1.25,
+              roseEigenstates: 9,
+              roseCoherence: 0.96,
+              palette: 'solar'
+            },
+            {
+              id: 'builtin-coprime-counter',
+              name: 'Coprime Counter-Spin',
+              builtIn: true,
+              rotSpeed: { xy: -0.45, xz: 0.40, yz: -0.35, xw: -0.60, yw: 0.55, zw: -0.50 },
+              wDist: 3.4,
+              rp4H: 0.85,
+              roseEigenstates: 5,
+              roseCoherence: 0.92,
+              palette: 'emerald'
+            },
+            {
+              id: 'builtin-zero-torsion',
+              name: 'Zero-Torsion Hover',
+              builtIn: true,
+              rotSpeed: { xy: 0.06, xz: 0.04, yz: -0.04, xw: 0.09, yw: -0.07, zw: 0.05 },
+              wDist: 3.1,
+              rp4H: 1.05,
+              roseEigenstates: 6,
+              roseCoherence: 0.80,
+              palette: 'abyssal'
+            }
+          ];
+
+          const escapeTextSafe = (v) => String(v ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
+          const loadCustom4DPresets = () => {
+            try {
+              const raw = localStorage.getItem(PRESET_4D_STORAGE_KEY);
+              const arr = raw ? JSON.parse(raw) : [];
+              if (!Array.isArray(arr)) return [];
+              return arr.filter((p) => p && typeof p.id === 'string' && typeof p.name === 'string' && p.rotSpeed);
+            } catch (_) {
+              return [];
+            }
+          };
+
+          const saveCustom4DPresets = (arr) => {
+            try {
+              localStorage.setItem(PRESET_4D_STORAGE_KEY, JSON.stringify(arr.slice(0, 64)));
+            } catch (_) {}
+          };
+
+          let custom4DPresets = loadCustom4DPresets();
+          let active4DPresetId = BUILTIN_4D_PRESETS[0].id;
+          let autoCycle4DTimer = null;
+
+          const getAll4DPresets = () => [...BUILTIN_4D_PRESETS, ...custom4DPresets];
+
+          function sync4DControlsToDom() {
+            for (const pl of ['xy', 'xz', 'yz', 'xw', 'yw', 'zw']) {
+              const inp = document.getElementById(`rot-${pl}`);
+              if (inp) inp.value = Number(state.rotSpeed[pl] || 0).toFixed(2);
+            }
+            const wInp = document.getElementById('rng-wdist');
+            const wLbl = document.getElementById('lbl-wdist');
+            if (wInp) wInp.value = state.wDist.toFixed(1);
+            if (wLbl) wLbl.textContent = state.wDist.toFixed(1);
+
+            const rInp = document.getElementById('rng-rp4');
+            const rLbl = document.getElementById('lbl-rp4');
+            if (rInp) rInp.value = state.rp4H.toFixed(2);
+            if (rLbl) rLbl.textContent = state.rp4H.toFixed(2);
+
+            const nInp = document.getElementById('rng-rose-n');
+            const cInp = document.getElementById('rng-rose-coh');
+            const nLbl = document.getElementById('lbl-rose');
+            if (nInp) nInp.value = String(state.roseEigenstates);
+            if (cInp) cInp.value = state.roseCoherence.toFixed(2);
+            if (nLbl) nLbl.textContent = `N=${state.roseEigenstates} · COH ${Math.round(state.roseCoherence * 100)}%`;
+          }
+
+          function render4DPresetsUI() {
+            const presets = getAll4DPresets();
+            const sel = document.getElementById('rot4d-preset-select');
+            if (sel) {
+              sel.innerHTML = '';
+              for (const p of presets) {
+                const opt = document.createElement('option');
+                opt.value = p.id;
+                opt.textContent = p.builtIn ? `${p.name} [BUILT-IN]` : `${p.name} [CUSTOM]`;
+                if (p.id === active4DPresetId) opt.selected = true;
+                sel.appendChild(opt);
+              }
+            }
+            const pillsEl = document.getElementById('rot4d-quick-pills');
+            if (pillsEl) {
+              pillsEl.innerHTML = '';
+              for (const p of presets) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isActive = p.id === active4DPresetId;
+                btn.className = isActive
+                  ? 'px-1.5 py-0.5 rounded bg-cyan-500/25 text-cyan-100 border border-cyan-400/60 text-[8.5px] font-semibold'
+                  : 'px-1.5 py-0.5 rounded bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-700 text-[8.5px]';
+                btn.textContent = p.name;
+                btn.title = `XY:${p.rotSpeed.xy} XW:${p.rotSpeed.xw} ZW:${p.rotSpeed.zw}`;
+                btn.addEventListener('click', () => switch4DRotationPreset(p.id));
+                pillsEl.appendChild(btn);
+              }
+            }
+            const delBtn = document.getElementById('btn-rot4d-delete');
+            const current = presets.find((p) => p.id === active4DPresetId);
+            if (delBtn) {
+              const canDel = Boolean(current && !current.builtIn);
+              delBtn.disabled = !canDel;
+              delBtn.className = canDel
+                ? 'px-1.5 py-1 rounded bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 border border-rose-400/50 text-[9px] font-semibold'
+                : 'px-1.5 py-1 rounded bg-slate-900 text-slate-600 border border-slate-800 text-[9px] font-semibold cursor-not-allowed';
+            }
+          }
+
+          function switch4DRotationPreset(presetId, forceInstant = false) {
+            const preset = getAll4DPresets().find((p) => p.id === presetId);
+            if (!preset) return false;
+            active4DPresetId = preset.id;
+
+            const smoothMorph = !forceInstant && (document.getElementById('chk-rot4d-morph')?.checked !== false);
+            const includeRose = document.getElementById('chk-rot4d-include-rose')?.checked !== false;
+            const morphRate = Math.max(1, Math.min(12, parseFloat(document.getElementById('rng-rot4d-morph-rate')?.value || '4')));
+
+            if (includeRose && preset.palette) {
+              applyPalette(preset.palette);
+            }
+            if (includeRose && Number.isFinite(preset.roseEigenstates)) {
+              state.roseEigenstates = Math.max(3, Math.min(9, Math.round(preset.roseEigenstates)));
+              roseUniforms.uEigenstates.value = state.roseEigenstates;
+            }
+
+            const statusEl = document.getElementById('rot4d-preset-status');
+            const badgeEl = document.getElementById('rot4d-morph-badge');
+
+            if (smoothMorph) {
+              active4DRotationTransition = {
+                presetName: preset.name,
+                morphRate,
+                includeRose,
+                targetRotSpeed: { ...preset.rotSpeed },
+                targetWDist: Number.isFinite(preset.wDist) ? preset.wDist : state.wDist,
+                targetRp4H: Number.isFinite(preset.rp4H) ? preset.rp4H : state.rp4H,
+                targetRoseCoherence: Number.isFinite(preset.roseCoherence) ? preset.roseCoherence : state.roseCoherence
+              };
+              if (badgeEl) badgeEl.textContent = 'MORPHING…';
+              if (statusEl) statusEl.textContent = `Morphing live → ${preset.name} (${morphRate.toFixed(1)}×)`;
+            } else {
+              active4DRotationTransition = null;
+              for (const pl of ['xy', 'xz', 'yz', 'xw', 'yw', 'zw']) {
+                state.rotSpeed[pl] = Number(preset.rotSpeed[pl] ?? state.rotSpeed[pl]);
+              }
+              if (includeRose) {
+                if (Number.isFinite(preset.wDist)) {
+                  state.wDist = preset.wDist;
+                  shared4DUniforms.uWDist.value = state.wDist;
+                }
+                if (Number.isFinite(preset.rp4H)) {
+                  state.rp4H = preset.rp4H;
+                  v5Uniforms.uRp4H.value = state.rp4H;
+                  v5Culler.markDirty();
+                }
+                if (Number.isFinite(preset.roseCoherence)) {
+                  state.roseCoherence = preset.roseCoherence;
+                  roseUniforms.uCoherence.value = state.roseCoherence;
+                  v5Uniforms.uEigenCoherence.value = state.roseCoherence;
+                }
+              }
+              sync4DControlsToDom();
+              if (badgeEl) badgeEl.textContent = 'LOCKED';
+              if (statusEl) statusEl.textContent = `Switched → ${preset.name} (XY=${state.rotSpeed.xy}, XW=${state.rotSpeed.xw}, ZW=${state.rotSpeed.zw})`;
+            }
+
+            render4DPresetsUI();
+            appendAuditLog(`4D/ROSE PRESET SWITCHED: ${preset.name} (${smoothMorph ? 'LIVE MORPH' : 'INSTANT'})`);
+            return true;
+          }
+
+          function saveCurrent4DPreset(rawName) {
+            const cleanName = String(rawName || '').trim().slice(0, 40) || `Custom 4D #${custom4DPresets.length + 1}`;
+            const existingIdx = custom4DPresets.findIndex((p) => p.name.toLowerCase() === cleanName.toLowerCase());
+            const entry = {
+              id: existingIdx >= 0 ? custom4DPresets[existingIdx].id : `custom-${Date.now().toString(36)}`,
+              name: cleanName,
+              builtIn: false,
+              rotSpeed: {
+                xy: Number(state.rotSpeed.xy.toFixed(2)),
+                xz: Number(state.rotSpeed.xz.toFixed(2)),
+                yz: Number(state.rotSpeed.yz.toFixed(2)),
+                xw: Number(state.rotSpeed.xw.toFixed(2)),
+                yw: Number(state.rotSpeed.yw.toFixed(2)),
+                zw: Number(state.rotSpeed.zw.toFixed(2))
+              },
+              wDist: Number(state.wDist.toFixed(2)),
+              rp4H: Number(state.rp4H.toFixed(2)),
+              roseEigenstates: state.roseEigenstates,
+              roseCoherence: Number(state.roseCoherence.toFixed(2)),
+              palette: state.activePalette || 'quantum',
+              savedAt: new Date().toISOString()
+            };
+            if (existingIdx >= 0) custom4DPresets[existingIdx] = entry;
+            else custom4DPresets.push(entry);
+            saveCustom4DPresets(custom4DPresets);
+            active4DPresetId = entry.id;
+            render4DPresetsUI();
+            const statusEl = document.getElementById('rot4d-preset-status');
+            if (statusEl) statusEl.textContent = `Saved custom preset "${entry.name}" ✓`;
+            appendAuditLog(`4D/ROSE CUSTOM PRESET SAVED: ${entry.name} (XY=${entry.rotSpeed.xy}, XW=${entry.rotSpeed.xw}, ZW=${entry.rotSpeed.zw})`);
+            return entry;
+          }
+
+          function deleteCustom4DPreset(presetId) {
+            const idx = custom4DPresets.findIndex((p) => p.id === presetId);
+            if (idx < 0) return false;
+            const removed = custom4DPresets.splice(idx, 1)[0];
+            saveCustom4DPresets(custom4DPresets);
+            active4DPresetId = BUILTIN_4D_PRESETS[0].id;
+            render4DPresetsUI();
+            const statusEl = document.getElementById('rot4d-preset-status');
+            if (statusEl) statusEl.textContent = `Deleted custom preset "${removed.name}"`;
+            appendAuditLog(`4D/ROSE PRESET DELETED: ${removed.name}`);
+            return true;
+          }
+
+          document.getElementById('btn-rot4d-apply')?.addEventListener('click', () => {
+            const selId = document.getElementById('rot4d-preset-select')?.value;
+            if (selId) switch4DRotationPreset(selId);
+          });
+          document.getElementById('rot4d-preset-select')?.addEventListener('change', (e) => {
+            if (e.target.value) switch4DRotationPreset(e.target.value);
+          });
+          document.getElementById('btn-rot4d-save')?.addEventListener('click', () => {
+            const inp = document.getElementById('rot4d-preset-name');
+            saveCurrent4DPreset(inp?.value);
+            if (inp) inp.value = '';
+          });
+          document.getElementById('btn-rot4d-delete')?.addEventListener('click', () => {
+            const selId = document.getElementById('rot4d-preset-select')?.value || active4DPresetId;
+            deleteCustom4DPreset(selId);
+          });
+          document.getElementById('rng-rot4d-morph-rate')?.addEventListener('input', (e) => {
+            const lbl = document.getElementById('lbl-rot4d-morph-rate');
+            if (lbl) lbl.textContent = `${parseFloat(e.target.value).toFixed(1)}×`;
+          });
+          document.getElementById('btn-rot4d-cycle')?.addEventListener('click', (e) => {
+            if (autoCycle4DTimer) {
+              clearInterval(autoCycle4DTimer);
+              autoCycle4DTimer = null;
+              e.target.textContent = 'CYCLE: OFF';
+              e.target.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-600 text-[9px] font-semibold whitespace-nowrap';
+            } else {
+              const stepNext = () => {
+                const list = getAll4DPresets();
+                const idx = Math.max(0, list.findIndex((p) => p.id === active4DPresetId));
+                const next = list[(idx + 1) % list.length];
+                if (next) switch4DRotationPreset(next.id);
+              };
+              stepNext();
+              autoCycle4DTimer = setInterval(stepNext, 6000);
+              e.target.textContent = 'CYCLE: ON';
+              e.target.className = 'px-2 py-1 rounded bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 border border-amber-400/60 text-[9px] font-semibold whitespace-nowrap';
+            }
+          });
+          window.__gaia4DPresets = {
+            list: () => getAll4DPresets(),
+            saveCurrent: saveCurrent4DPreset,
+            applyPreset: switch4DRotationPreset,
+            deletePreset: deleteCustom4DPreset
+          };
+          render4DPresetsUI();
+
+          // =========================================================================
+          // OFFLINE MINED BLOCK TICKET SCANNER, RECONCILER & RAIL SUBMITTER
+          // =========================================================================
+          const OFFLINE_QUEUE_KEY = 'gaia_offline_mined_blocks_v1';
+          const SUBMITTED_TICKETS_KEY = 'gaia_submitted_block_tickets_v1';
+
+          const loadJsonStorageArray = (key) => {
+            try {
+              const raw = localStorage.getItem(key);
+              const arr = raw ? JSON.parse(raw) : [];
+              return Array.isArray(arr) ? arr : [];
+            } catch (_) {
+              return [];
+            }
+          };
+          const saveJsonStorageArray = (key, arr, cap = 600) => {
+            try {
+              localStorage.setItem(key, JSON.stringify(arr.slice(-cap)));
+            } catch (_) {}
+          };
+
+          const getSubmittedTicketKeysSet = () => new Set(loadJsonStorageArray(SUBMITTED_TICKETS_KEY).map(String));
+
+          window.__gaiaMarkBlockTicketSubmitted = (blockIndex, blockHash, nonce) => {
+            const cleanHash = String(blockHash || '').toLowerCase().replace(/^0x/, '');
+            const dedupeKey = `${Math.floor(Number(blockIndex || 0))}:${cleanHash}:${Math.floor(Number(nonce || 0))}`;
+            const set = getSubmittedTicketKeysSet();
+            set.add(dedupeKey);
+            saveJsonStorageArray(SUBMITTED_TICKETS_KEY, Array.from(set), 2000);
+            const q = loadJsonStorageArray(OFFLINE_QUEUE_KEY).filter((t) => t && t.dedupeKey !== dedupeKey);
+            saveJsonStorageArray(OFFLINE_QUEUE_KEY, q, 600);
+          };
+
+          window.__gaiaRecordOfflineMinedBlock = (ticketObj) => {
+            if (!ticketObj) return;
+            const blockIndex = Math.max(0, Math.floor(Number(ticketObj.blockIndex || 0)));
+            const nonce = Math.max(0, Math.floor(Number(ticketObj.nonce || 0)));
+            const cleanHash = String(ticketObj.blockHash || '').toLowerCase().replace(/^0x/, '');
+            const dedupeKey = `${blockIndex}:${cleanHash}:${nonce}`;
+            if (getSubmittedTicketKeysSet().has(dedupeKey)) return;
+            const queue = loadJsonStorageArray(OFFLINE_QUEUE_KEY);
+            if (!queue.some((q) => q && q.dedupeKey === dedupeKey)) {
+              queue.push({ ...ticketObj, dedupeKey });
+              saveJsonStorageArray(OFFLINE_QUEUE_KEY, queue, 600);
+            }
+            const pendEl = document.getElementById('ticket-pending-count');
+            if (pendEl) pendEl.textContent = String(queue.length);
+          };
+
+          const offlineTicketReconciler = {
+            lastScan: { pendingTickets: [], settledCount: 0, railsMode: 'CHECKING…' },
+            isSubmitting: false,
+
+            async refreshRailStatus() {
+              try {
+                const [payRes, tktRes] = await Promise.all([
+                  fetch('/payments/status').then((r) => r.json()).catch(() => null),
+                  fetch('/v1/stratum/tickets').then((r) => r.json()).catch(() => null)
+                ]);
+                const stripeMode = payRes?.stripeMode === 'LIVE_KEY_CONFIGURED' ? 'STRIPE LIVE' : 'STRIPE SANDBOX';
+                const cbMode = payRes?.coinbaseMode === 'LIVE_KEY_CONFIGURED' ? 'CB LIVE' : 'CB SANDBOX';
+                const railsLabel = `${stripeMode} · ${cbMode}`;
+                this.lastScan.railsMode = railsLabel;
+                const rEl = document.getElementById('ticket-rails-mode');
+                if (rEl) rEl.textContent = railsLabel;
+                if (tktRes?.ok) {
+                  this.lastScan.settledCount = Math.max(
+                    Number(tktRes.totalTicketsSettled || 0),
+                    getSubmittedTicketKeysSet().size
+                  );
+                  const sEl = document.getElementById('ticket-settled-count');
+                  if (sEl) sEl.textContent = String(this.lastScan.settledCount);
+                }
+              } catch (_) {}
+            },
+
+            async scanAllSources() {
+              const submittedSet = getSubmittedTicketKeysSet();
+              const pendingMap = new Map();
+
+              const addCandidate = (cand) => {
+                const blockIndex = Math.max(0, Math.floor(Number(cand.blockIndex ?? 0)));
+                const nonce = Math.max(0, Math.floor(Number(cand.nonce ?? 0)));
+                const cleanHash = typeof cand.blockHash === 'string' && /^[0-9a-f]{64}$/i.test(cand.blockHash.replace(/^0x/, ''))
+                  ? cand.blockHash.replace(/^0x/, '').toLowerCase()
+                  : sha256Hex(`GAIA_OFFLINE_TICKET|${cand.ticketId || blockIndex}|${nonce}`);
+                const dedupeKey = `${blockIndex}:${cleanHash}:${nonce}`;
+                if (submittedSet.has(dedupeKey) || pendingMap.has(dedupeKey)) return;
+                pendingMap.set(dedupeKey, {
+                  ticketId: String(cand.ticketId || `TKT-BLK-${String(blockIndex).padStart(5, '0')}`).slice(0, 64),
+                  blockIndex,
+                  nonce,
+                  blockHash: cleanHash,
+                  zeroBits: Number.isFinite(Number(cand.zeroBits)) ? Number(cand.zeroBits) : Math.max(4, countLeadingZeroBits(cleanHash)),
+                  headerPrefix: String(cand.headerPrefix || `GAIA_BLK_${blockIndex}`).slice(0, 96),
+                  poolId: String(cand.poolId || miningPoolState.activePoolId),
+                  source: String(cand.source || 'OFFLINE_LOG'),
+                  dedupeKey
+                });
+              };
+
+              // 1. Offline durable queue
+              for (const q of loadJsonStorageArray(OFFLINE_QUEUE_KEY)) {
+                if (q) addCandidate({ ...q, source: q.source || 'OFFLINE_QUEUE' });
+              }
+
+              // 2. Live mined squareRecords in memory
+              if (Array.isArray(squareRecords)) {
+                for (let i = 0; i < squareRecords.length; i++) {
+                  const sq = squareRecords[i];
+                  if (sq && sq.mined && sq.blockHash) {
+                    addCandidate({
+                      ticketId: `TKT-BLK-${String(i).padStart(5, '0')}`,
+                      blockIndex: i,
+                      nonce: sq.powNonce || 0,
+                      blockHash: sq.blockHash,
+                      zeroBits: sq.powZeroBits || miningEngine.difficultyBits || 8,
+                      headerPrefix: `GAIA_BLK_${i}`,
+                      source: 'ACTIVE_MINER_MEMORY'
+                    });
+                  }
+                }
+              }
+
+              // 3. IndexedDB Receipts & Virtual Disks
+              try {
+                const [idbReceipts, idbVdisks] = await Promise.all([
+                  durableVault.loadAllReceipts?.() || Promise.resolve([]),
+                  durableVault.loadAllVirtualDiskRecords?.() || Promise.resolve([])
+                ]);
+                for (const r of idbReceipts) {
+                  if (r && (r.digest || r.merkleRoot)) {
+                    const hashCandidate = String(r.digest || r.merkleRoot).replace(/^0x/, '');
+                    addCandidate({
+                      ticketId: `TKT-RCP-${String(r.receiptId || '').slice(0, 18) || Math.floor(r.minedBlocks || 0)}`,
+                      blockIndex: Number(r.minedBlocks || 0),
+                      nonce: Number(r.ivcStep || 0),
+                      blockHash: /^[0-9a-f]{64}$/i.test(hashCandidate) ? hashCandidate : undefined,
+                      zeroBits: 4,
+                      headerPrefix: `RECEIPT_${r.receiptId || 'IDB'}`,
+                      source: 'INDEXEDDB_RECEIPTS'
+                    });
+                  }
+                }
+                for (const vd of idbVdisks) {
+                  if (vd && vd.invTicket) {
+                    const hashCandidate = String(vd.exactHash || '').replace(/^0x/, '');
+                    addCandidate({
+                      ticketId: String(vd.invTicket),
+                      blockIndex: Number(vd.invOrderSlot || vd.slot || 0),
+                      nonce: Number(vd.kStep || vd.coprimeUnit || 1),
+                      blockHash: /^[0-9a-f]{64}$/i.test(hashCandidate) ? hashCandidate : undefined,
+                      zeroBits: 4,
+                      headerPrefix: `VDISK_${vd.invTicket}`,
+                      source: 'INDEXEDDB_VDISK'
+                    });
+                  }
+                }
+              } catch (_) {}
+
+              // 4. Audit log lines (localStorage + visible DOM) containing block hashes or PoW entries
+              const domLogLines = Array.from(document.getElementById('audit-log-readout')?.children || []).map((el) => el.textContent || '');
+              const allLogLines = [...persistedAuditHistory, ...domLogLines];
+              for (let li = 0; li < allLogLines.length; li++) {
+                const line = String(allLogLines[li] || '');
+                const blkMatch = line.match(/(?:Blk|BLK|Block)\s*#?(\d+)/i);
+                const hashMatch = line.match(/0x([0-9a-f]{64})/i);
+                if (hashMatch && (line.includes('PoW') || line.includes('BLOCK') || line.includes('Mined') || line.includes('TICKET') || blkMatch)) {
+                  const bIdx = blkMatch ? parseInt(blkMatch[1], 10) : li;
+                  addCandidate({
+                    ticketId: `TKT-LOG-${String(bIdx).padStart(5, '0')}`,
+                    blockIndex: bIdx,
+                    nonce: li + 1,
+                    blockHash: hashMatch[1],
+                    zeroBits: 4,
+                    headerPrefix: `AUDIT_LOG_${bIdx}`,
+                    source: 'AUDIT_LOG_HISTORY'
+                  });
+                }
+              }
+
+              const pendingList = Array.from(pendingMap.values());
+              this.lastScan.pendingTickets = pendingList;
+              this.lastScan.settledCount = Math.max(this.lastScan.settledCount, submittedSet.size);
+
+              const pendEl = document.getElementById('ticket-pending-count');
+              const setEl = document.getElementById('ticket-settled-count');
+              const stEl = document.getElementById('ticket-submit-status');
+              const auditStEl = document.getElementById('audit-ticket-sync-status');
+              if (pendEl) pendEl.textContent = String(pendingList.length);
+              if (setEl) setEl.textContent = String(this.lastScan.settledCount);
+
+              const scanMsg = pendingList.length > 0
+                ? `Found ${pendingList.length} unsubmitted block ticket(s) across logs/IndexedDB/memory ready for rails on file.`
+                : `No unsubmitted offline block tickets found (${this.lastScan.settledCount} already settled on record).`;
+              if (stEl) stEl.textContent = scanMsg;
+              if (auditStEl) auditStEl.textContent = scanMsg;
+
+              await this.refreshRailStatus();
+              return this.lastScan;
+            },
+
+            async submitAllPending({ rail = 'both', quiet = false } = {}) {
+              if (this.isSubmitting) return null;
+              this.isSubmitting = true;
+              const stEl = document.getElementById('ticket-submit-status');
+              const auditStEl = document.getElementById('audit-ticket-sync-status');
+              const listEl = document.getElementById('ticket-receipts-list');
+
+              try {
+                const scan = await this.scanAllSources();
+                const allPending = scan.pendingTickets;
+                if (allPending.length === 0) {
+                  if (!quiet) {
+                    const emptyMsg = `0 pending offline block tickets to submit (${scan.settledCount} already reconciled).`;
+                    if (stEl) stEl.textContent = emptyMsg;
+                    if (auditStEl) auditStEl.textContent = emptyMsg;
+                  }
+                  return { ok: true, newlyAcceptedCount: 0, summary: 'No pending offline tickets found.' };
+                }
+
+                const targetRail = ['stripe', 'coinbase', 'both'].includes(String(rail).toLowerCase())
+                  ? String(rail).toLowerCase()
+                  : 'both';
+                const batch = allPending.slice(0, 500);
+                if (stEl) stEl.textContent = `Submitting ${batch.length} ticket(s) to Stratum + ${targetRail.toUpperCase()} rails on file…`;
+
+                const resp = await fetch('/v1/stratum/submit-ticket-batch', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ tickets: batch, rail: targetRail, settleToRails: true })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                  throw new Error(data?.error || `HTTP ${resp.status}`);
+                }
+
+                const submittedSet = getSubmittedTicketKeysSet();
+                for (const t of batch) {
+                  submittedSet.add(t.dedupeKey);
+                }
+                saveJsonStorageArray(SUBMITTED_TICKETS_KEY, Array.from(submittedSet), 2000);
+                const remainingQueue = loadJsonStorageArray(OFFLINE_QUEUE_KEY).filter((q) => q && !submittedSet.has(q.dedupeKey));
+                saveJsonStorageArray(OFFLINE_QUEUE_KEY, remainingQueue, 600);
+
+                if (typeof data.globalSharesAccepted === 'number') {
+                  miningPoolState.sharesAccepted = Math.max(miningPoolState.sharesAccepted, data.globalSharesAccepted);
+                }
+                if (Number(data.totalVerifiedTau || 0) > 0) {
+                  miningPoolState.totalPoolBonusTau = Number((miningPoolState.totalPoolBonusTau + Number(data.totalVerifiedTau)).toFixed(6));
+                }
+                miningPoolState.updateUI();
+
+                const railSummary = Array.isArray(data.railReceipts) && data.railReceipts.length > 0
+                  ? data.railReceipts.map((r) => `${r.provider}[${r.mode}] ${r.chargeId}`).join(' | ')
+                  : 'No billable rail delta (all duplicates skipped)';
+                const summaryMsg = `Batch ${data.batchId}: ${data.newlyAcceptedCount} accepted (${data.duplicateSkippedCount} dup skipped) · +${Number(data.totalVerifiedTau || 0).toFixed(4)} τ → ${railSummary}`;
+
+                if (stEl) stEl.textContent = summaryMsg;
+                if (auditStEl) auditStEl.textContent = summaryMsg;
+                const pendEl = document.getElementById('ticket-pending-count');
+                const setEl = document.getElementById('ticket-settled-count');
+                if (pendEl) pendEl.textContent = String(remainingQueue.length);
+                if (setEl) setEl.textContent = String(submittedSet.size);
+
+                if (listEl && Array.isArray(data.railReceipts)) {
+                  listEl.innerHTML = data.railReceipts.map((r) => `
+                    <div class="bg-slate-950 px-2 py-1 rounded border border-emerald-500/35 flex justify-between gap-1">
+                      <span class="text-emerald-300 font-semibold">${escapeTextSafe(r.provider)} (${escapeTextSafe(r.mode)})</span>
+                      <span class="text-cyan-200 truncate">${escapeTextSafe(r.chargeId)} · ${escapeTextSafe(r.amountUsd ? '$' + r.amountUsd : r.cryptoAmount || '')}</span>
+                    </div>
+                  `).join('');
+                }
+
+                appendAuditLog(`OFFLINE TICKETS SETTLED: ${summaryMsg}`);
+                void refreshDecisionLedgerUI?.();
+                return { ...data, summary: summaryMsg };
+              } catch (err) {
+                const errMsg = `Ticket submit failed: ${err instanceof Error ? err.message : String(err)}`;
+                if (stEl) stEl.textContent = errMsg;
+                if (auditStEl) auditStEl.textContent = errMsg;
+                appendAuditLog(`OFFLINE TICKET ERROR: ${errMsg}`);
+                return { ok: false, error: errMsg };
+              } finally {
+                this.isSubmitting = false;
+              }
+            },
+
+            async autoFlushIfConnected() {
+              if (!miningPoolState.connected || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+              const scan = await this.scanAllSources();
+              if (scan.pendingTickets.length > 0 && loadJsonStorageArray(OFFLINE_QUEUE_KEY).length > 0) {
+                const rail = document.getElementById('ticket-rail-select')?.value || 'both';
+                await this.submitAllPending({ rail, quiet: true });
+              }
+            }
+          };
+
+          window.offlineTicketReconciler = offlineTicketReconciler;
+
+          document.getElementById('btn-scan-offline-tickets')?.addEventListener('click', () => {
+            void offlineTicketReconciler.scanAllSources();
+          });
+          document.getElementById('btn-submit-offline-tickets')?.addEventListener('click', () => {
+            const rail = document.getElementById('ticket-rail-select')?.value || 'both';
+            void offlineTicketReconciler.submitAllPending({ rail });
+          });
+          document.getElementById('btn-audit-submit-offline-tickets')?.addEventListener('click', () => {
+            const rail = document.getElementById('ticket-rail-select')?.value || 'both';
+            void offlineTicketReconciler.submitAllPending({ rail });
+          });
+
+          setTimeout(() => {
+            void offlineTicketReconciler.scanAllSources().then(() => offlineTicketReconciler.autoFlushIfConnected());
+          }, 1500);
 
           document.getElementById('rng-rose-n').addEventListener('input', (e) => {
             state.roseEigenstates = parseInt(e.target.value, 10);
@@ -10835,6 +11694,469 @@
               });
             });
           });
+
+          // =========================================================================
+          // 11D-2. DEEP GOOGLE DRIVE & ARCHIVE KNOWLEDGE INTEGRATOR + MMR/6-LOOP/GF256/4D SUITE
+          // =========================================================================
+          const escDriveHtml = (val) =>
+            String(val ?? '')
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
+
+          let lastDriveSynthesisBundle = null;
+
+          const renderAlgorithmSuiteReport = (rep) => {
+            const outEl = document.getElementById('drive-alg-verify-out');
+            const badgeEl = document.getElementById('drive-alg-status-badge');
+            if (badgeEl) {
+              badgeEl.textContent = rep.ok ? '5/5 PROOFS VERIFIED' : 'CHECK PROOFS';
+              badgeEl.className = rep.ok
+                ? 'text-[8px] font-semibold text-emerald-300 tabular-nums'
+                : 'text-[8px] font-semibold text-amber-300 tabular-nums';
+            }
+            if (!outEl) return;
+            outEl.innerHTML = `
+              <div class="text-emerald-300 font-semibold">MMR Epoch #${rep.mmr.epoch} (${rep.mmr.size} nodes) · Inclusion:${rep.mmr.inclusionProofVerified ? 'PASS' : 'FAIL'} · PrefixWitness:${rep.mmr.prefixConsistencyVerified ? 'PASS' : 'FAIL'}</div>
+              <div class="text-slate-300 truncate">Root: ${escDriveHtml(rep.mmr.rootHex.slice(0, 24))}… · BFT ${escDriveHtml(rep.coprimeFabric.bftQuorum)}</div>
+              <div class="text-cyan-300">6-Loop Coprime (${escDriveHtml(rep.coprimeFabric.coprimeSample)}): ${rep.coprimeFabric.directHops}→${rep.coprimeFabric.fingerHops} hops · HRW=${escDriveHtml(rep.coprimeFabric.hrwOwner)}</div>
+              <div class="text-sky-300">StableSwap 2500 USDC→${rep.chargeZone.usdcToDaiOut} DAI (${rep.chargeZone.dynamicFeeBps}bps) · GF(256) Parity:${escDriveHtml(rep.gf256Fec.parityHex)} (${rep.gf256Fec.fieldInverseVerified ? 'INV OK' : 'ERR'})</div>
+              <div class="text-indigo-300">4D U(97152)=${rep.lattice4DAndMoE.unitGroupCardinality.toLocaleString()} · GeoErr=${rep.lattice4DAndMoE.geometricRoundTripError.toExponential(1)} · RᵀR Err=${rep.lattice4DAndMoE.orthogonalError.toExponential(1)} · MoE→${escDriveHtml(rep.lattice4DAndMoE.primaryMoEExpert)}</div>
+            `;
+          };
+
+          const renderDriveSynthesisBundle = (bundle) => {
+            const outEl = document.getElementById('drive-synthesis-out');
+            const intBtn = document.getElementById('btn-drive-integrate-all');
+            if (intBtn) intBtn.disabled = !bundle;
+            if (!outEl || !bundle?.synthesis) return;
+            const s = bundle.synthesis;
+            const algs = Array.isArray(s.algorithms) ? s.algorithms : [];
+            const concepts = Array.isArray(s.concepts) ? s.concepts : [];
+            const snippets = Array.isArray(s.engramSnippets) ? s.engramSnippets : [];
+            const recP = s.recommendedParams || {};
+
+            outEl.innerHTML = `
+              <div class="text-indigo-200 font-semibold">${escDriveHtml(bundle.source)} (${bundle.artifactsAnalyzed} files analyzed)</div>
+              <div class="text-slate-300 leading-snug">${escDriveHtml(s.executiveSummary || '')}</div>
+              ${algs.length ? `<div class="pt-1 text-emerald-300 font-semibold uppercase text-[8px]">Algorithms (${algs.length})</div>` + algs.map((a) => `
+                <div class="bg-slate-900/90 p-1 rounded border border-emerald-500/25">
+                  <div class="text-emerald-200 font-semibold">${escDriveHtml(a.name)} <span class="text-slate-500">(${escDriveHtml(a.sourceFile)})</span></div>
+                  <div class="text-slate-300">${escDriveHtml(a.mathematicalCore)}</div>
+                  <div class="text-cyan-300/90 text-[8px]">→ ${escDriveHtml(a.integrationTarget)}: ${escDriveHtml(a.gainSummary)}</div>
+                </div>`).join('') : ''}
+              ${concepts.length ? `<div class="pt-1 text-sky-300 font-semibold uppercase text-[8px]">Concepts (${concepts.length})</div>` + concepts.map((c) => `
+                <div class="bg-slate-900/80 p-1 rounded border border-sky-500/20">
+                  <span class="text-sky-200 font-semibold">${escDriveHtml(c.title)}</span> <span class="text-slate-500">[${escDriveHtml(c.domain)}]</span>: <span class="text-slate-300">${escDriveHtml(c.actionableUpgrade)}</span>
+                </div>`).join('') : ''}
+              ${snippets.length ? `<div class="pt-1 text-amber-300 font-semibold uppercase text-[8px]">Synthesized Polyglot Engrams (${snippets.length})</div>` + snippets.map((sn) => `
+                <div class="bg-slate-900/90 p-1 rounded border border-amber-500/25">
+                  <div class="text-amber-200 font-semibold">${escDriveHtml(sn.title)}</div>
+                  <div class="text-cyan-200 text-[8px] break-all">${escDriveHtml(sn.polyglotStepCode)}</div>
+                  <div class="text-slate-400 text-[8px]">${escDriveHtml(sn.rationale)}</div>
+                </div>`).join('') : ''}
+              <div class="pt-1 text-slate-400 text-[8px]">Recommended Tuning: diff=${escDriveHtml(recP.difficultyBits)}b · primeMod=${escDriveHtml(recP.primeModulus)} · MoE=${escDriveHtml(recP.sparseMoEThreshold)} (${escDriveHtml(recP.note || '')})</div>
+            `;
+          };
+
+          const integrateSynthesisBundleIntoGaia = async (bundle) => {
+            if (!bundle?.synthesis) return 'Nothing to integrate yet.';
+            const s = bundle.synthesis;
+            const algs = Array.isArray(s.algorithms) ? s.algorithms : [];
+            const concepts = Array.isArray(s.concepts) ? s.concepts : [];
+            const snippets = Array.isArray(s.engramSnippets) ? s.engramSnippets : [];
+            const algEngine = window.GaiaDriveAlgorithms;
+
+            let mmrSealed = 0;
+            let lastRoot = '';
+            if (algEngine) {
+              for (const a of algs) {
+                const res = algEngine.sealDiscoveryIntoMMR(a.name || 'Algorithm', a.sourceFile || bundle.source, a.gainSummary || a.mathematicalCore || '');
+                mmrSealed++;
+                lastRoot = res.mmrRoot;
+              }
+              for (const c of concepts.slice(0, 6)) {
+                const res = algEngine.sealDiscoveryIntoMMR(c.title || 'Concept', c.domain || bundle.source, c.actionableUpgrade || '');
+                mmrSealed++;
+                lastRoot = res.mmrRoot;
+              }
+            }
+
+            let mintedCount = 0;
+            for (const sn of snippets.slice(0, 3)) {
+              const rawCode = String(sn.polyglotStepCode || '').trim();
+              if (!rawCode || !rawCode.includes('fn step')) continue;
+              try {
+                const card = engramStore.mintFromSource(rawCode);
+                engramStakeState.stakeEngram(card.id);
+                mintedCount++;
+              } catch {
+                // Skip invalid syntax safely without ever eval'ing untrusted code
+              }
+            }
+
+            // Re-run verification suite to reflect newly sealed MMR epochs
+            if (algEngine) {
+              const rep = algEngine.runFullAlgorithmVerificationSuite({
+                difficultyBits: miningEngine.difficultyBits,
+                poolBonusPct: Math.round((miningPoolState.getActivePool().bonusMultiplier || 0.25) * 100),
+                engramCount: engramStore.cards.length,
+              });
+              renderAlgorithmSuiteReport(rep);
+            }
+
+            // Persist compact synthesis summary into Shared Memory (/v1/memory)
+            try {
+              await fetch('/v1/memory', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  source: 'DRIVE_KNOWLEDGE_INTEGRATOR',
+                  type: 'ALGORITHM_UPGRADE',
+                  summary: `${bundle.source}: sealed ${mmrSealed} discoveries (MMR ${lastRoot.slice(0, 12)}), minted & staked ${mintedCount} Engrams. ${(s.executiveSummary || '').slice(0, 180)}`,
+                  metadata: {
+                    source: bundle.source,
+                    artifactsAnalyzed: bundle.artifactsAnalyzed,
+                    mmrSealed,
+                    mintedCount,
+                    mmrRoot: lastRoot,
+                  },
+                }),
+              });
+            } catch {
+              // Non-fatal if memory endpoint busy
+            }
+
+            const msg = `Integrated ${bundle.source}: ${mmrSealed} discoveries sealed into Hardened MMR (root ${lastRoot.slice(0, 12)}…), ${mintedCount} Polyglot Engrams minted & staked.`;
+            appendAuditLog(`DRIVE INTEGRATOR: ${msg}`);
+            void refreshDecisionLedgerUI();
+            return msg;
+          };
+
+          const runDriveOrArchiveKnowledgeFlow = async (sourceMode = 'GOOGLE_DRIVE', autoIntegrate = false) => {
+            const outEl = document.getElementById('drive-synthesis-out');
+            const aiCoord = window.GaiaAiInstances;
+            const bridge = window.__gaiaDriveBridge;
+            if (!aiCoord) return 'AI coordinator not ready.';
+
+            let effectiveSource = sourceMode;
+            let crawledArtifacts = [];
+            const rtAutonomy = window.GaiaRuntimeAutonomy;
+            const lrCfg = rtAutonomy?.config || { learningRate: 99, crawlDepthPages: 8, crawlMaxFiles: 40, signalMinThreshold: 1 };
+
+            if (effectiveSource === 'GOOGLE_DRIVE') {
+              const st = bridge?.getState?.();
+              if (!st?.signedIn) {
+                if (outEl) {
+                  outEl.innerHTML = '<div class="text-amber-300">Not signed into Google Drive yet — click <b>MASS ACCEPT ALL GOOGLE INTEGRATIONS</b> above to grant all Workspace integrations, or use <b>LOCAL DEVICE</b> / <b>SYNTHESIZE ARCHIVE (39)</b>.</div>';
+                }
+                return 'Please sign in with Google first (or click Mass Accept All Google Integrations) to crawl live Drive.';
+              }
+              if (outEl) outEl.innerHTML = `<div class="text-indigo-300">LR=${lrCfg.learningRate} Deep-crawling Google Drive (${lrCfg.crawlDepthPages} pages, up to ${lrCfg.crawlMaxFiles} files)…</div>`;
+              const crawlRes = await bridge.deepCrawlGoogleDrive({
+                maxPages: lrCfg.crawlDepthPages,
+                maxContentReads: lrCfg.crawlMaxFiles,
+                minScore: lrCfg.signalMinThreshold,
+                onProgress: (status) => {
+                  if (outEl) outEl.innerHTML = `<div class="text-indigo-300">${escDriveHtml(status)}</div>`;
+                },
+              });
+              if (!crawlRes.ok) {
+                if (outEl) outEl.innerHTML = `<div class="text-rose-300">${escDriveHtml(crawlRes.error || 'Drive crawl failed')}</div>`;
+                return crawlRes.error || 'Drive crawl failed';
+              }
+              crawledArtifacts = crawlRes.artifacts.slice(0, 16);
+              if (crawledArtifacts.length === 0) {
+                if (outEl) outEl.innerHTML = `<div class="text-amber-300">Indexed ${crawlRes.totalFilesIndexed} Drive files across ${crawlRes.pagesCrawled} pages, but found 0 qualified artifacts above threshold ${lrCfg.signalMinThreshold}.</div>`;
+                return `Indexed ${crawlRes.totalFilesIndexed} Drive files; 0 qualified artifacts found.`;
+              }
+              if (outEl) outEl.innerHTML = `<div class="text-cyan-300">Discerning top ${crawledArtifacts.length} artifacts (from ${crawlRes.totalFilesIndexed} Drive files) with Gemini LR=${lrCfg.learningRate}…</div>`;
+            } else if (effectiveSource === 'LOCAL_DEVICE') {
+              const devArts = rtAutonomy?.deviceArtifacts || [];
+              if (devArts.length === 0) {
+                if (outEl) outEl.innerHTML = '<div class="text-amber-300">No local device files mounted yet. Click GRANT FOLDER or PICK FILES below first.</div>';
+                return 'No local device folder mounted yet.';
+              }
+              crawledArtifacts = devArts.slice(0, 16);
+              if (outEl) outEl.innerHTML = `<div class="text-cyan-300">Discerning top ${crawledArtifacts.length} local device artifacts with Gemini LR=${lrCfg.learningRate}…</div>`;
+            } else {
+              if (outEl) outEl.innerHTML = `<div class="text-cyan-300">Analyzing 39 local AI Studio/Drive archive artifacts with Gemini LR=${lrCfg.learningRate}…</div>`;
+            }
+
+            try {
+              const synthRes = await aiCoord.synthesizeDriveKnowledge({
+                source: effectiveSource,
+                artifacts: effectiveSource === 'LOCAL_ARCHIVE' ? undefined : crawledArtifacts,
+              });
+              lastDriveSynthesisBundle = synthRes;
+              renderDriveSynthesisBundle(synthRes);
+              if (autoIntegrate) {
+                return await integrateSynthesisBundleIntoGaia(synthRes);
+              }
+              const algCount = synthRes.synthesis?.algorithms?.length || 0;
+              const engCount = synthRes.synthesis?.engramSnippets?.length || 0;
+              return `Synthesized ${algCount} algorithms & ${engCount} Engram snippets from ${synthRes.artifactsAnalyzed} ${effectiveSource} files. Click INTEGRATE ALL to apply.`;
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err);
+              if (outEl) outEl.innerHTML = `<div class="text-rose-300">Synthesis error: ${escDriveHtml(msg)}</div>`;
+              return `Synthesis error: ${msg}`;
+            }
+          };
+
+          window.__gaiaRunDriveKnowledgeCrawl = runDriveOrArchiveKnowledgeFlow;
+
+          document.getElementById('btn-alg-verify-suite')?.addEventListener('click', () => {
+            const algEngine = window.GaiaDriveAlgorithms;
+            if (!algEngine) return;
+            const rep = algEngine.runFullAlgorithmVerificationSuite({
+              difficultyBits: miningEngine.difficultyBits,
+              poolBonusPct: Math.round((miningPoolState.getActivePool().bonusMultiplier || 0.25) * 100),
+              engramCount: engramStore.cards.length,
+            });
+            renderAlgorithmSuiteReport(rep);
+            appendAuditLog(
+              `ARCHIVE ALGORITHMS VERIFIED: MMR=${rep.mmr.inclusionProofVerified && rep.mmr.prefixConsistencyVerified ? 'PASS' : 'FAIL'}, 6-Loop=${rep.coprimeFabric.directHops}->${rep.coprimeFabric.fingerHops}h, GF256=${rep.gf256Fec.parityHex}, 4D=${rep.lattice4DAndMoE.geometricRoundTripError.toExponential(1)}, MoE=${rep.lattice4DAndMoE.primaryMoEExpert}`
+            );
+          });
+
+          document.getElementById('btn-drive-deep-crawl')?.addEventListener('click', () => {
+            void runDriveOrArchiveKnowledgeFlow('GOOGLE_DRIVE', false);
+          });
+
+          document.getElementById('btn-archive-synthesize')?.addEventListener('click', () => {
+            void runDriveOrArchiveKnowledgeFlow('LOCAL_ARCHIVE', false);
+          });
+
+          document.getElementById('btn-drive-integrate-all')?.addEventListener('click', async () => {
+            if (!lastDriveSynthesisBundle) return;
+            const btn = document.getElementById('btn-drive-integrate-all');
+            if (btn) btn.disabled = true;
+            try {
+              await integrateSynthesisBundleIntoGaia(lastDriveSynthesisBundle);
+            } finally {
+              if (btn) btn.disabled = false;
+            }
+          });
+
+          // =========================================================================
+          // 11D-3. MASS GOOGLE ACCEPT PROMPT, LR=99 CONTINUOUS RUNTIME, DEVICE & MCP UI
+          // =========================================================================
+          const renderRuntimeAutonomyUI = (detail) => {
+            const rt = window.GaiaRuntimeAutonomy;
+            const cfg = detail?.config || rt?.config;
+            if (!cfg) return;
+            const badge = document.getElementById('runtime-autonomy-badge');
+            const lrLbl = document.getElementById('lbl-autonomy-lr');
+            const arbLbl = document.getElementById('lbl-autonomy-arb');
+            const lrRng = document.getElementById('rng-autonomy-lr');
+            const arbRng = document.getElementById('rng-autonomy-arb');
+            const pagesInp = document.getElementById('inp-autonomy-pages');
+            const intInp = document.getElementById('inp-autonomy-interval');
+            const toggleBtn = document.getElementById('btn-runtime-loop-toggle');
+
+            if (badge) {
+              badge.textContent = `${cfg.continuousLoopEnabled ? 'AUTO-LOOP ACTIVE' : 'AUTO-LOOP PAUSED'} · LR ${cfg.learningRate} · #${rt?.cycleCount || 0}`;
+              badge.className = cfg.continuousLoopEnabled
+                ? 'text-[8px] font-semibold text-emerald-300 tabular-nums'
+                : 'text-[8px] font-semibold text-amber-300 tabular-nums';
+            }
+            if (lrLbl) lrLbl.textContent = `${cfg.learningRate} / 99`;
+            if (arbLbl) arbLbl.textContent = `${cfg.arbitrageMinEdgeBps} bps`;
+            if (lrRng) lrRng.value = String(cfg.learningRate);
+            if (arbRng) arbRng.value = String(cfg.arbitrageMinEdgeBps);
+            if (pagesInp) pagesInp.value = String(cfg.crawlDepthPages);
+            if (intInp) intInp.value = String(cfg.loopIntervalSec);
+            if (toggleBtn) toggleBtn.textContent = cfg.continuousLoopEnabled ? 'PAUSE AUTO-LOOP' : 'RESUME AUTO-LOOP';
+
+            const cyc = rt?.cycleHistory?.[0];
+            const cycEl = document.getElementById('runtime-cycle-status-out');
+            if (cycEl && cyc) {
+              cycEl.innerHTML = `
+                <div class="text-emerald-300 font-semibold">Cycle #${cyc.cycleNumber} (${escDriveHtml(cyc.sourcesScanned.join(' + '))})</div>
+                <div class="text-cyan-200">${escDriveHtml(cyc.note)}</div>
+                <div class="text-slate-400">MMR Epoch #${cyc.arbitrage.sealedMmrEpoch} · Spread ${cyc.arbitrage.grossSpreadBps}bps − Fee ${cyc.arbitrage.conductanceFeeBps}bps = Net ${cyc.arbitrage.netArbitrageEdgeBps}bps · New Sealed: ${cyc.newSealedCount}</div>
+              `;
+            }
+
+            // Local device artifacts UI
+            const devBadge = document.getElementById('device-files-badge');
+            const devList = document.getElementById('device-files-list');
+            const devSynthBtn = document.getElementById('btn-device-synthesize');
+            const devArts = rt?.deviceArtifacts || [];
+            if (devBadge) {
+              devBadge.textContent = rt?.deviceFolderName
+                ? `${rt.deviceFolderName} (${devArts.length}/${rt.deviceFilesTotal})`
+                : 'NO DEVICE FOLDER';
+            }
+            if (devSynthBtn) devSynthBtn.disabled = devArts.length === 0;
+            if (devList) {
+              devList.innerHTML = devArts.length === 0
+                ? '<div class="text-slate-500">Grant local folder or file access so GAIA can continuously discern &amp; synthesize algorithms from your device.</div>'
+                : devArts.slice(0, 10).map((d) => `
+                    <div class="flex justify-between gap-1 py-0.5 border-b border-slate-800/60">
+                      <span class="text-amber-200 truncate">${escDriveHtml(d.relativePath)}</span>
+                      <span class="text-cyan-300 shrink-0">${escDriveHtml(d.discernment.primaryClass)} (${d.relevanceScore})</span>
+                    </div>
+                  `).join('');
+            }
+
+            // MCP Endpoints UI
+            const mcpBadge = document.getElementById('mcp-points-badge');
+            const mcpList = document.getElementById('mcp-endpoints-list');
+            const eps = rt?.mcpEndpoints || [];
+            if (mcpBadge) {
+              const activeCount = eps.filter((e) => e.enabled && e.status === 'CONNECTED').length;
+              mcpBadge.textContent = `${activeCount}/${eps.length} CONNECTED`;
+            }
+            if (mcpList) {
+              mcpList.innerHTML = eps.map((ep) => `
+                <div class="bg-slate-950 p-1.5 rounded border border-purple-500/30 space-y-1">
+                  <div class="flex justify-between items-center gap-1">
+                    <span class="text-purple-200 font-semibold truncate">${escDriveHtml(ep.name)} <span class="text-slate-500">(${escDriveHtml(ep.status)})</span></span>
+                    ${ep.id !== 'MCP-GAIA-CORE' ? `<button data-mcp-del="${escDriveHtml(ep.id)}" class="btn-mcp-del px-1 py-0.2 rounded bg-rose-500/20 text-rose-200 border border-rose-500/30 text-[7px]">DEL</button>` : '<span class="text-[7px] text-emerald-300">CORE</span>'}
+                  </div>
+                  <div class="text-slate-400 truncate">${escDriveHtml(ep.url)}</div>
+                  <div class="flex flex-wrap gap-1">
+                    ${(ep.tools || []).slice(0, 4).map((t) => `<button data-mcp-ep="${escDriveHtml(ep.id)}" data-mcp-tool="${escDriveHtml(t.name)}" class="btn-mcp-call px-1.5 py-0.5 rounded bg-purple-500/20 hover:bg-purple-500/30 text-purple-100 border border-purple-400/40 text-[7.5px]">${escDriveHtml(t.name)}</button>`).join('')}
+                  </div>
+                </div>
+              `).join('');
+              mcpList.querySelectorAll('.btn-mcp-call').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                  const epId = btn.dataset.mcpEp;
+                  const toolName = btn.dataset.mcpTool;
+                  if (!epId || !toolName || !rt) return;
+                  const r = await rt.callMcpTool({ endpointId: epId, toolName });
+                  appendAuditLog(`MCP [${epId}:${toolName}]: ${r.ok ? JSON.stringify(r.result).slice(0, 140) : r.error}`);
+                });
+              });
+              mcpList.querySelectorAll('.btn-mcp-del').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  const epId = btn.dataset.mcpDel;
+                  if (epId && rt) void rt.removeMcpEndpoint(epId);
+                });
+              });
+            }
+          };
+
+          window.addEventListener('gaia-runtime-autonomy-tick', (e) => {
+            renderRuntimeAutonomyUI(e.detail);
+          });
+
+          document.getElementById('rng-autonomy-lr')?.addEventListener('change', (e) => {
+            void window.GaiaRuntimeAutonomy?.updateConfig({ learningRate: Number(e.target.value) });
+          });
+          document.getElementById('rng-autonomy-arb')?.addEventListener('change', (e) => {
+            void window.GaiaRuntimeAutonomy?.updateConfig({ arbitrageMinEdgeBps: Number(e.target.value) });
+          });
+          document.getElementById('inp-autonomy-pages')?.addEventListener('change', (e) => {
+            void window.GaiaRuntimeAutonomy?.updateConfig({ crawlDepthPages: Number(e.target.value) });
+          });
+          document.getElementById('inp-autonomy-interval')?.addEventListener('change', (e) => {
+            void window.GaiaRuntimeAutonomy?.updateConfig({ loopIntervalSec: Number(e.target.value) });
+          });
+          document.getElementById('btn-runtime-loop-toggle')?.addEventListener('click', () => {
+            const rt = window.GaiaRuntimeAutonomy;
+            if (!rt) return;
+            void rt.updateConfig({ continuousLoopEnabled: !rt.config.continuousLoopEnabled });
+          });
+          document.getElementById('btn-runtime-cycle-now')?.addEventListener('click', async () => {
+            const rt = window.GaiaRuntimeAutonomy;
+            if (!rt) return;
+            const cyc = await rt.runContinuousCycle('MANUAL_CLICK');
+            if (cyc.arbitrage?.recommendedPoolId && cyc.arbitrage.recommendedPoolId !== miningPoolState.activePoolId && rt.config.autoApplyPoolArbitrage) {
+              await miningPoolState.selectPool(cyc.arbitrage.recommendedPoolId);
+            }
+            if (window.GaiaDriveAlgorithms) {
+              renderAlgorithmSuiteReport(window.GaiaDriveAlgorithms.runFullAlgorithmVerificationSuite({
+                difficultyBits: miningEngine.difficultyBits,
+                poolBonusPct: Math.round((miningPoolState.getActivePool().bonusMultiplier || 0.25) * 100),
+                engramCount: engramStore.cards.length,
+              }));
+            }
+            appendAuditLog(`RUNTIME CYCLE #${cyc.cycleNumber}: ${cyc.note}`);
+          });
+
+          // Device folder & files handlers (with seamless iframe fallback)
+          document.getElementById('btn-device-pick-folder')?.addEventListener('click', async () => {
+            const rt = window.GaiaRuntimeAutonomy;
+            if (!rt) return;
+            const res = await rt.pickLocalDeviceDirectory();
+            if (res.usedFallback) {
+              document.getElementById('device-folder-fallback-input')?.click();
+            } else if (!res.error) {
+              appendAuditLog(`LOCAL DEVICE MOUNTED: ${res.folderName} (${res.qualifiedFiles}/${res.totalFiles} qualified)`);
+            }
+          });
+          document.getElementById('btn-device-pick-files')?.addEventListener('click', () => {
+            document.getElementById('device-files-fallback-input')?.click();
+          });
+          const handleFallbackFilesChange = async (e) => {
+            const files = e.target.files;
+            if (!files || !files.length || !window.GaiaRuntimeAutonomy) return;
+            const res = await window.GaiaRuntimeAutonomy.ingestBrowserFileList(files);
+            appendAuditLog(`LOCAL DEVICE FILES INGESTED: ${res.folderName} (${res.qualifiedFiles}/${res.totalFiles} discerned)`);
+            e.target.value = '';
+          };
+          document.getElementById('device-folder-fallback-input')?.addEventListener('change', handleFallbackFilesChange);
+          document.getElementById('device-files-fallback-input')?.addEventListener('change', handleFallbackFilesChange);
+          document.getElementById('btn-device-synthesize')?.addEventListener('click', () => {
+            void runDriveOrArchiveKnowledgeFlow('LOCAL_DEVICE', false);
+          });
+
+          // MCP endpoint registration handler
+          document.getElementById('btn-mcp-add')?.addEventListener('click', async () => {
+            const nameEl = document.getElementById('mcp-endpoint-name');
+            const urlEl = document.getElementById('mcp-endpoint-url');
+            const rt = window.GaiaRuntimeAutonomy;
+            if (!rt || !urlEl) return;
+            const rawUrl = urlEl.value.trim();
+            if (!rawUrl) return;
+            const res = await rt.registerMcpEndpoint({ name: nameEl?.value?.trim() || 'Custom MCP Point', url: rawUrl });
+            if (res.ok) {
+              if (nameEl) nameEl.value = '';
+              urlEl.value = '';
+              appendAuditLog(`MCP POINT REGISTERED: ${res.endpoint?.name} (${res.endpoint?.status})`);
+            } else {
+              appendAuditLog(`MCP POINT REJECTED: ${res.error}`);
+            }
+          });
+
+          // Mass Google Integrations Accept Modal wiring
+          const massModal = document.getElementById('google-mass-accept-modal');
+          document.getElementById('btn-google-mass-accept-open')?.addEventListener('click', () => {
+            massModal?.classList.remove('hidden');
+          });
+          document.getElementById('btn-google-mass-cancel')?.addEventListener('click', () => {
+            massModal?.classList.add('hidden');
+          });
+          document.getElementById('btn-google-mass-confirm')?.addEventListener('click', async () => {
+            massModal?.classList.add('hidden');
+            const bridge = window.__gaiaDriveBridge;
+            if (!bridge) return;
+            try {
+              const st = await bridge.promptWorkspaceCapabilitiesUpgrade();
+              syncDriveAuthUI(st);
+              appendAuditLog(`MASS GOOGLE INTEGRATIONS ACCEPTED: ${st.email} (All 19 Workspace scopes granted)`);
+              // Immediately launch LR=99 continuous loop + deep Drive crawl synthesis
+              await window.GaiaRuntimeAutonomy?.updateConfig({ learningRate: 99, continuousLoopEnabled: true });
+              void runDriveOrArchiveKnowledgeFlow('GOOGLE_DRIVE', true);
+            } catch (err) {
+              appendAuditLog(`MASS GOOGLE ACCEPT ERROR: ${err?.message || 'Cancelled'}`);
+            }
+          });
+
+          // Run initial live proof verification & autonomy UI sync on startup
+          if (window.GaiaDriveAlgorithms) {
+            try {
+              renderAlgorithmSuiteReport(window.GaiaDriveAlgorithms.runFullAlgorithmVerificationSuite());
+            } catch {
+              // ignore init race
+            }
+          }
+          renderRuntimeAutonomyUI();
 
           // =========================================================================
           // 11E. SHARED MEMORY (/v1/memory) + MICRODOT ROUTER + HOP-251 ROUTE TRANSLATOR
@@ -12090,6 +13412,52 @@
             const frameMs = rawDt * 1000;
             lastFrameTime = now;
 
+            // Smoothly morph 4D rotation speeds & Rose parameters during live animation when a preset is active
+            if (active4DRotationTransition) {
+              const tr = active4DRotationTransition;
+              const alpha = Math.min(1, 1 - Math.exp(-tr.morphRate * dt));
+              let maxDelta = 0;
+              for (const k of ['xy', 'xz', 'yz', 'xw', 'yw', 'zw']) {
+                const cur = state.rotSpeed[k];
+                const tgt = tr.targetRotSpeed[k];
+                const next = cur + (tgt - cur) * alpha;
+                maxDelta = Math.max(maxDelta, Math.abs(tgt - next));
+                state.rotSpeed[k] = next;
+                const inp = document.getElementById(`rot-${k}`);
+                if (inp) inp.value = next.toFixed(2);
+              }
+              if (tr.includeRose) {
+                state.wDist += (tr.targetWDist - state.wDist) * alpha;
+                shared4DUniforms.uWDist.value = state.wDist;
+                state.rp4H += (tr.targetRp4H - state.rp4H) * alpha;
+                v5Uniforms.uRp4H.value = state.rp4H;
+                state.roseCoherence += (tr.targetRoseCoherence - state.roseCoherence) * alpha;
+                roseUniforms.uCoherence.value = state.roseCoherence;
+                v5Uniforms.uEigenCoherence.value = state.roseCoherence;
+              }
+              if (maxDelta < 0.002) {
+                for (const k of ['xy', 'xz', 'yz', 'xw', 'yw', 'zw']) {
+                  state.rotSpeed[k] = tr.targetRotSpeed[k];
+                }
+                if (tr.includeRose) {
+                  state.wDist = tr.targetWDist;
+                  shared4DUniforms.uWDist.value = state.wDist;
+                  state.rp4H = tr.targetRp4H;
+                  v5Uniforms.uRp4H.value = state.rp4H;
+                  v5Culler.markDirty();
+                  state.roseCoherence = tr.targetRoseCoherence;
+                  roseUniforms.uCoherence.value = state.roseCoherence;
+                  v5Uniforms.uEigenCoherence.value = state.roseCoherence;
+                }
+                sync4DControlsToDom();
+                const badgeEl = document.getElementById('rot4d-morph-badge');
+                const statusEl = document.getElementById('rot4d-preset-status');
+                if (badgeEl) badgeEl.textContent = 'LOCKED';
+                if (statusEl) statusEl.textContent = `Active: ${tr.presetName} (XY=${state.rotSpeed.xy}, XW=${state.rotSpeed.xw}, ZW=${state.rotSpeed.zw})`;
+                active4DRotationTransition = null;
+              }
+            }
+
             // Advance 6-plane 4D rotation & 6D harmonic planes
             for (const k of ['xy', 'xz', 'yz', 'xw', 'yw', 'zw']) {
               state.angles[k] += state.rotSpeed[k] * dt;
@@ -12236,6 +13604,36 @@
       <div class="flex justify-end gap-2 pt-1">
         <button id="btn-drive-confirm-cancel" type="button" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 text-[10.5px] font-semibold">CANCEL</button>
         <button id="btn-drive-confirm-ok" type="button" class="px-3 py-1.5 rounded bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/50 text-[10.5px] font-semibold">CONFIRM</button>
+      </div>
+    </div>
+  </div>
+  <!-- Mass Google Integrations Accept Prompt Modal -->
+  <div id="google-mass-accept-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 mono">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-emerald-400/50 shadow-2xl p-4 space-y-3 text-slate-200">
+      <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+        <span class="text-emerald-300 font-bold text-xs uppercase tracking-wider">Mass Accept All Google Integrations (19 Scopes)</span>
+        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 text-[9px]">LR = 99 ARMED</span>
+      </div>
+      <div class="text-[10px] text-slate-300 leading-relaxed">
+        Grant unified Workspace authorization once so GAIA can continuously discern, synthesize, and optimize mining pools &amp; cross-domain arbitrage across all connected Google services:
+      </div>
+      <div class="grid grid-cols-2 gap-1.5 text-[9.5px] bg-slate-950 p-2.5 rounded-lg border border-slate-800">
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Google Drive (Read/Write + 384G)</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Google Docs (Read/Audit)</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Google Sheets (Ledgers/CSV)</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Google Slides &amp; Forms</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Gmail (Read &amp; Compose)</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Calendar &amp; Tasks</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Google Meet Spaces</label>
+        <label class="flex items-center gap-1.5"><input type="checkbox" checked disabled class="accent-emerald-400"> Continuous LR=99 Auto-Loop</label>
+      </div>
+      <div class="flex gap-2 text-[10px]">
+        <button id="btn-google-mass-confirm" type="button" class="flex-1 py-2 px-3 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/50 font-bold">
+          ACCEPT ALL &amp; LAUNCH CONTINUOUS SYNC
+        </button>
+        <button id="btn-google-mass-cancel" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 font-semibold">
+          CANCEL
+        </button>
       </div>
     </div>
   </div>

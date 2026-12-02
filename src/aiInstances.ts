@@ -559,6 +559,122 @@ class AiInstancesCoordinator {
     };
   }
 
+  public async fetchLocalArchiveCatalog(): Promise<{
+    ok: boolean;
+    totalFiles: number;
+    artifacts: Array<{
+      fileName: string;
+      sizeBytes: number;
+      ext: string;
+      relevanceScore: number;
+      detectedKeywords: string[];
+      excerpt: string;
+      extractedCodeBlocks: string[];
+    }>;
+  }> {
+    const res = await fetch('/v1/archive/catalog');
+    const data = (await res.json()) as {
+      ok: boolean;
+      totalFiles: number;
+      artifacts: Array<{
+        fileName: string;
+        sizeBytes: number;
+        ext: string;
+        relevanceScore: number;
+        detectedKeywords: string[];
+        excerpt: string;
+        extractedCodeBlocks: string[];
+      }>;
+      error?: string;
+    };
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `Archive catalog failed (HTTP ${res.status})`);
+    }
+    return data;
+  }
+
+  public async synthesizeDriveKnowledge(params: {
+    source: 'GOOGLE_DRIVE' | 'LOCAL_ARCHIVE' | 'LOCAL_DEVICE';
+    artifacts?: Array<Record<string, unknown>>;
+    focusGoal?: string;
+  }): Promise<{
+    ok: boolean;
+    source: string;
+    artifactsAnalyzed: number;
+    synthesis: {
+      executiveSummary: string;
+      algorithms: Array<{
+        name: string;
+        sourceFile: string;
+        mathematicalCore: string;
+        integrationTarget: string;
+        gainSummary: string;
+      }>;
+      concepts: Array<{
+        title: string;
+        domain: string;
+        actionableUpgrade: string;
+      }>;
+      engramSnippets: Array<{
+        title: string;
+        rationale: string;
+        polyglotStepCode: string;
+      }>;
+      recommendedParams: {
+        difficultyBits: number;
+        primeModulus: number;
+        sparseMoEThreshold: number;
+        note: string;
+      };
+    };
+    decisionRecord?: DecisionLedgerRecord;
+    timestamp: string;
+  }> {
+    const res = await fetch('/ai/drive-synthesize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    const data = (await res.json()) as {
+      ok: boolean;
+      source: string;
+      artifactsAnalyzed: number;
+      synthesis: {
+        executiveSummary: string;
+        algorithms: Array<{
+          name: string;
+          sourceFile: string;
+          mathematicalCore: string;
+          integrationTarget: string;
+          gainSummary: string;
+        }>;
+        concepts: Array<{
+          title: string;
+          domain: string;
+          actionableUpgrade: string;
+        }>;
+        engramSnippets: Array<{
+          title: string;
+          rationale: string;
+          polyglotStepCode: string;
+        }>;
+        recommendedParams: {
+          difficultyBits: number;
+          primeModulus: number;
+          sparseMoEThreshold: number;
+          note: string;
+        };
+      };
+      decisionRecord?: DecisionLedgerRecord;
+      timestamp: string;
+      error?: string;
+    };
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `Drive knowledge synthesis failed (HTTP ${res.status})`);
+    }
+    return data;
+  }
+
   public async resetInstance(instanceId: AiInstanceId): Promise<void> {
     const res = await fetch('/ai/reset', {
       method: 'POST',

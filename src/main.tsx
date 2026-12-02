@@ -10,6 +10,8 @@ import { initLivingSystemConvergence } from './livingSystemConvergence.ts';
 import { gaiaLinearWorkflow } from './linearWorkflow.ts';
 import { aiInstancesCoordinator } from './aiInstances.ts';
 import { gaiaLiveVoice } from './liveVoiceClient.ts';
+import { initDriveAlgorithmsEngine } from './driveAlgorithmsEngine.ts';
+import { initRuntimeAutonomyEngine } from './runtimeAutonomyEngine.ts';
 
 initGaiaDriveBridge();
 initDriveSparseMount();
@@ -17,6 +19,8 @@ initMerklePowD3Chart();
 initMemoryStreamD3Panel();
 initGenesis3Evidence();
 initLivingSystemConvergence();
+initDriveAlgorithmsEngine();
+initRuntimeAutonomyEngine();
 void gaiaLinearWorkflow;
 void aiInstancesCoordinator;
 void gaiaLiveVoice;

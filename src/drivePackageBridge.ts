@@ -266,7 +266,7 @@ export function initGaiaDriveBridge(): () => void {
     emitAuthState();
   });
 
-  (window as unknown as Record<string, unknown>).__gaiaDriveBridge = {
+  const bridgeApi = {
     SCOPES: [...DRIVE_SCOPES],
     PROVIDER_SPECS,
     getState: getDriveBridgeState,
@@ -280,7 +280,13 @@ export function initGaiaDriveBridge(): () => void {
     fetchDriveQuotaAndProfile,
     isMachackabookAccount,
     scanExactProviderPackages,
+    deepCrawlGoogleDrive,
+    scoreArtifactSignal,
+    extractCompactCodeBlocks,
   };
+  const win = window as unknown as Record<string, unknown>;
+  win.__gaiaDriveBridge = bridgeApi;
+  win.GaiaDriveBridge = bridgeApi;
 
   emitAuthState();
   return unsub;
@@ -549,6 +555,313 @@ export async function scanExactProviderPackages(
       filesScanned: 0,
       matches: [],
       error: err instanceof Error ? err.message : 'Google Drive scan failed',
+    };
+  }
+}
+
+export interface DiscernmentBreakdown {
+  structureScore: number;
+  arbitrageScore: number;
+  miningCryptoScore: number;
+  aiLatticeScore: number;
+  densityScore: number;
+  primaryClass: 'ARBITRAGE_AMM' | 'MINING_CONSENSUS' | 'AI_LATTICE_MATH' | 'CODE_SYSTEM' | 'GENERAL_DOC';
+}
+
+export interface DriveKnowledgeArtifact {
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  modifiedTime: string;
+  sizeBytes: number;
+  relevanceScore: number;
+  discernment: DiscernmentBreakdown;
+  detectedKeywords: string[];
+  extractedCodeBlocks: string[];
+  excerpt: string;
+}
+
+export interface DriveDeepCrawlResult {
+  ok: boolean;
+  totalFilesIndexed: number;
+  filesRead: number;
+  pagesCrawled: number;
+  artifacts: DriveKnowledgeArtifact[];
+  error?: string;
+}
+
+const ARBITRAGE_KEYWORDS = [
+  'arbitrage', 'stableswap', 'spread', 'slippage', 'conductance', 'amm', 'liquidity',
+  'reserve', 'swap', 'yield', 'bilateral', 'orderbook', 'dex', 'defi', 'fee', 'delta',
+];
+const MINING_CRYPTO_KEYWORDS = [
+  'merkle', 'mmr', 'witness', 'bft', 'quorum', 'pow', 'nonce', 'stratum', 'mining',
+  'coprime', 'prime', 'modulus', 'galois', 'gf256', 'reed-solomon', 'sha256', 'hmac',
+  'proof', 'elgamal', 'ecdsa', 'hash', 'consensus', 'diff',
+];
+const AI_LATTICE_KEYWORDS = [
+  'algorithm', 'lattice', 'engram', 'sovereign', 'gaia', 'rose', 'eigen', 'moe',
+  'mixture of experts', 'ntt', 'rotor', 'hilbert', 'mobius', 'torus', '4d', 'matrix',
+  'quaternion', 'neural', 'entropy', 'manifold', 'fractal', 'finite field', 'silu',
+  'rmsnorm', 'softmax', 'gemini', 'antigravity', 'workflow', 'sephiroth',
+];
+
+export function scoreArtifactSignal(
+  name: string,
+  body: string,
+  modifiedTime = ''
+): { score: number; keywords: string[]; breakdown: DiscernmentBreakdown } {
+  const nameLower = name.toLowerCase();
+  const bodyLower = body.toLowerCase();
+  const hits: string[] = [];
+
+  let arbitrageScore = 0;
+  let miningCryptoScore = 0;
+  let aiLatticeScore = 0;
+
+  for (const kw of ARBITRAGE_KEYWORDS) {
+    if (nameLower.includes(kw) || bodyLower.includes(kw)) {
+      hits.push(kw);
+      arbitrageScore += nameLower.includes(kw) ? 5 : 2;
+    }
+  }
+  for (const kw of MINING_CRYPTO_KEYWORDS) {
+    if (nameLower.includes(kw) || bodyLower.includes(kw)) {
+      hits.push(kw);
+      miningCryptoScore += nameLower.includes(kw) ? 5 : 2;
+    }
+  }
+  for (const kw of AI_LATTICE_KEYWORDS) {
+    if (nameLower.includes(kw) || bodyLower.includes(kw)) {
+      hits.push(kw);
+      aiLatticeScore += nameLower.includes(kw) ? 5 : 2;
+    }
+  }
+
+  let structureScore = 0;
+  if (/\.(py|ts|tsx|js|jsx|rs|cpp|c|glsl|wgsl|sql)$/i.test(name)) structureScore += 4;
+  else if (/\.(md|txt|json|csv|yaml|yml)$/i.test(name)) structureScore += 2;
+  const codeDefMatches = body.match(/(^\s*(def |class |function |export |const |fn |struct |async )|=>|\bmod\b|\bpow\()/gm);
+  if (codeDefMatches) structureScore += Math.min(8, codeDefMatches.length);
+  if (/```/.test(body)) structureScore += 3;
+
+  // Equation / symbol density & recent modification bonus
+  let densityScore = 0;
+  const mathOps = body.match(/([=+\-*/^%<>]{1,2}|0x[0-9a-fA-F]+)/g);
+  if (mathOps && mathOps.length >= 12) densityScore += Math.min(4, Math.floor(mathOps.length / 10));
+  if (modifiedTime) {
+    const ageDays = (Date.now() - Date.parse(modifiedTime)) / (1000 * 60 * 60 * 24);
+    if (Number.isFinite(ageDays) && ageDays <= 14) densityScore += 2;
+  }
+
+  const maxAxis = Math.max(arbitrageScore, miningCryptoScore, aiLatticeScore);
+  let primaryClass: DiscernmentBreakdown['primaryClass'] = 'GENERAL_DOC';
+  if (maxAxis === 0 && structureScore >= 5) primaryClass = 'CODE_SYSTEM';
+  else if (maxAxis > 0) {
+    if (arbitrageScore >= miningCryptoScore && arbitrageScore >= aiLatticeScore) primaryClass = 'ARBITRAGE_AMM';
+    else if (miningCryptoScore >= aiLatticeScore) primaryClass = 'MINING_CONSENSUS';
+    else primaryClass = 'AI_LATTICE_MATH';
+  }
+
+  const score = arbitrageScore + miningCryptoScore + aiLatticeScore + structureScore + densityScore;
+  return {
+    score,
+    keywords: Array.from(new Set(hits)).slice(0, 12),
+    breakdown: {
+      structureScore,
+      arbitrageScore,
+      miningCryptoScore,
+      aiLatticeScore,
+      densityScore,
+      primaryClass,
+    },
+  };
+}
+
+export function extractCompactCodeBlocks(text: string): string[] {
+  const blocks: string[] = [];
+  const fenceRe = /```[a-zA-Z0-9_-]*\n([\s\S]*?)```/g;
+  let m: RegExpExecArray | null;
+  while ((m = fenceRe.exec(text)) !== null && blocks.length < 3) {
+    const trimmed = m[1].trim();
+    if (trimmed.length >= 24) blocks.push(trimmed.slice(0, 700));
+  }
+  if (blocks.length === 0) {
+    const lines = text.split('\n');
+    const fnLines: string[] = [];
+    for (let i = 0; i < lines.length && fnLines.length < 22; i++) {
+      if (/^\s*(def |class |function |export |const |fn |async function )/.test(lines[i])) {
+        fnLines.push(lines.slice(i, Math.min(lines.length, i + 4)).join('\n'));
+      }
+    }
+    if (fnLines.length > 0) {
+      blocks.push(fnLines.join('\n---\n').slice(0, 700));
+    }
+  }
+  return blocks;
+}
+
+/**
+ * Thoroughly paginates through the signed-in user's Google Drive (read-only),
+ * exports Google Docs/Sheets/Slides and reads code/markdown/text/JSON files,
+ * applies the 5-axis discernment scorer (Structure, Arbitrage, Mining, Lattice, Density),
+ * and returns ranked artifacts ready for Gemini synthesis & continuous integration.
+ */
+export async function deepCrawlGoogleDrive(options?: {
+  maxPages?: number;
+  maxContentReads?: number;
+  minScore?: number;
+  onProgress?: (status: string) => void;
+}): Promise<DriveDeepCrawlResult> {
+  if (!cachedAccessToken) {
+    return {
+      ok: false,
+      totalFilesIndexed: 0,
+      filesRead: 0,
+      pagesCrawled: 0,
+      artifacts: [],
+      error: 'Sign in with Google first to deep-crawl your Google Drive.',
+    };
+  }
+
+  const maxPages = Math.max(1, Math.min(10, options?.maxPages ?? 8));
+  const maxContentReads = Math.max(5, Math.min(60, options?.maxContentReads ?? 40));
+  const minScore = Math.max(0, options?.minScore ?? 1);
+  const allFiles: Array<Record<string, string>> = [];
+  let pageToken = '';
+  let pagesCrawled = 0;
+
+  try {
+    for (let page = 0; page < maxPages; page++) {
+      options?.onProgress?.(`Indexing Google Drive page ${page + 1}/${maxPages}…`);
+      const params = new URLSearchParams({
+        pageSize: '80',
+        fields: 'nextPageToken,files(id,name,mimeType,modifiedTime,size,description)',
+        orderBy: 'modifiedTime desc',
+        q: "trashed=false and mimeType!='application/vnd.google-apps.folder'",
+      });
+      if (pageToken) params.set('pageToken', pageToken);
+
+      const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${cachedAccessToken}` },
+      });
+
+      if (listRes.status === 401 || listRes.status === 403) {
+        cachedAccessToken = null;
+        emitAuthState();
+        return {
+          ok: false,
+          totalFilesIndexed: allFiles.length,
+          filesRead: 0,
+          pagesCrawled,
+          artifacts: [],
+          error: 'Google Drive token expired or lacks read permission. Please Sign in with Google again.',
+        };
+      }
+      if (!listRes.ok) {
+        throw new Error(`Drive API HTTP ${listRes.status}`);
+      }
+
+      const json = (await listRes.json()) as {
+        nextPageToken?: string;
+        files?: Array<Record<string, string>>;
+      };
+      pagesCrawled++;
+      if (Array.isArray(json.files)) {
+        allFiles.push(...json.files);
+      }
+      if (!json.nextPageToken) break;
+      pageToken = json.nextPageToken;
+    }
+
+    const candidates = allFiles
+      .map((f) => {
+        const name = String(f.name || '');
+        const mime = String(f.mimeType || '');
+        const sizeBytes = Number(f.size || 0);
+        const isGoogleDoc = mime === 'application/vnd.google-apps.document';
+        const isGoogleSheet = mime === 'application/vnd.google-apps.spreadsheet';
+        const isGoogleSlide = mime === 'application/vnd.google-apps.presentation';
+        const isTextOrCode =
+          (mime.includes('text') ||
+            mime.includes('json') ||
+            mime.includes('javascript') ||
+            mime.includes('xml') ||
+            /\.(py|ts|tsx|js|jsx|rs|c|cpp|h|glsl|wgsl|md|txt|json|yaml|yml|html|sql|sh|csv)$/i.test(name)) &&
+          sizeBytes > 0 &&
+          sizeBytes <= 524288;
+        const readable = isGoogleDoc || isGoogleSheet || isGoogleSlide || isTextOrCode;
+        const nameScore = scoreArtifactSignal(name, String(f.description || ''), f.modifiedTime || '').score;
+        return { f, name, mime, sizeBytes, isGoogleDoc, isGoogleSheet, isGoogleSlide, readable, nameScore };
+      })
+      .filter((c) => c.readable)
+      .sort((a, b) => b.nameScore - a.nameScore);
+
+    const toRead = candidates.slice(0, maxContentReads);
+    const artifacts: DriveKnowledgeArtifact[] = [];
+    let filesRead = 0;
+
+    for (let i = 0; i < toRead.length; i++) {
+      const item = toRead[i];
+      options?.onProgress?.(`Discerning ${i + 1}/${toRead.length}: ${item.name}`);
+      let bodyText = '';
+      try {
+        let url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.f.id)}?alt=media`;
+        if (item.isGoogleDoc || item.isGoogleSlide) {
+          url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.f.id)}/export?mimeType=text%2Fplain`;
+        } else if (item.isGoogleSheet) {
+          url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(item.f.id)}/export?mimeType=text%2Fcsv`;
+        }
+        const contentRes = await fetch(url, {
+          headers: { Authorization: `Bearer ${cachedAccessToken}` },
+        });
+        if (contentRes.ok) {
+          const raw = await contentRes.text();
+          bodyText = item.name.endsWith('.html')
+            ? raw.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 6000)
+            : raw.slice(0, 6000);
+          filesRead++;
+        }
+      } catch {
+        // Skip unreadable individual file cleanly
+      }
+
+      if (!bodyText.trim()) continue;
+      const { score, keywords, breakdown } = scoreArtifactSignal(item.name, bodyText, item.f.modifiedTime || '');
+      if (score < minScore) continue;
+      const codeBlocks = extractCompactCodeBlocks(bodyText);
+      artifacts.push({
+        fileId: item.f.id,
+        fileName: item.name,
+        mimeType: item.mime,
+        modifiedTime: item.f.modifiedTime || '',
+        sizeBytes: item.sizeBytes,
+        relevanceScore: score,
+        discernment: breakdown,
+        detectedKeywords: keywords,
+        extractedCodeBlocks: codeBlocks,
+        excerpt: bodyText.slice(0, 1400),
+      });
+    }
+
+    artifacts.sort((a, b) => b.relevanceScore - a.relevanceScore);
+    options?.onProgress?.(`Deep crawl complete: ${allFiles.length} indexed, ${filesRead} analyzed (${artifacts.length} qualified).`);
+
+    return {
+      ok: true,
+      totalFilesIndexed: allFiles.length,
+      filesRead,
+      pagesCrawled,
+      artifacts,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      totalFilesIndexed: allFiles.length,
+      filesRead: 0,
+      pagesCrawled,
+      artifacts: [],
+      error: err instanceof Error ? err.message : 'Deep Google Drive crawl failed',
     };
   }
 }

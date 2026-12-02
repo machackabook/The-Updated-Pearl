@@ -1034,6 +1034,7 @@ async function startServer() {
     blockHash?: unknown;
     zeroBits?: unknown;
     poolId?: unknown;
+    minRequiredBits?: number;
   }) {
     const requestedPoolId = typeof params.poolId === 'string' ? params.poolId : activePoolId;
     const pool = miningPools.find((p) => p.id === requestedPoolId) || getActivePool();
@@ -1044,7 +1045,7 @@ async function startServer() {
       : null;
 
     const candidateHash = providedHash || sha256Hex(`${headerPrefix}|${nonce}`);
-    const requiredBits = Math.max(4, Math.min(16, currentStratumDifficulty));
+    const requiredBits = Math.max(4, Math.min(16, params.minRequiredBits ?? currentStratumDifficulty));
     // Count leading zero bits across candidateHash (supports both bit-level PoW from client workers and hex-level checks)
     let zeroBits = 0;
     for (let i = 0; i < candidateHash.length; i++) {
@@ -1786,6 +1787,66 @@ async function startServer() {
           },
         },
       },
+      {
+        name: 'crawlAndIntegrateGoogleDrive',
+        description: 'Thoroughly crawls Google Drive, mounted Local Device directory, or local 39-file AI Studio archive, discerns algorithms and arbitrage signals, synthesizes upgrades with Gemini, and integrates into MMR & Engrams.',
+        ...b,
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            source: { type: Type.STRING, description: 'GOOGLE_DRIVE, LOCAL_DEVICE, or LOCAL_ARCHIVE.' },
+            autoIntegrate: { type: Type.BOOLEAN, description: 'If true, automatically mint/stake synthesized Engrams and seal discoveries into the Hardened MMR Store.' },
+          },
+        },
+      },
+      {
+        name: 'setAutonomyLearningRateAndLoop',
+        description: 'Configures AI learning rate (1 to 99, default 99), Google Drive crawl depth, arbitrage threshold, and continuous background runtime loop state.',
+        ...b,
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            learningRate: { type: Type.INTEGER, description: 'Learning rate 1-99 (set 99 for maximum adaptability).' },
+            continuousLoopEnabled: { type: Type.BOOLEAN, description: 'True to run continuous runtime cycles in the background.' },
+            crawlDepthPages: { type: Type.INTEGER, description: 'Number of Drive pages (1-10) per sweep.' },
+          },
+        },
+      },
+      {
+        name: 'runArbitrageAndMiningCycle',
+        description: 'Executes an immediate continuous runtime optimization cycle across Conductive StableSwap arbitrage spreads, Sparse MoE pool selection, and mounted Drive/device sources.',
+        ...b,
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            triggerReason: { type: Type.STRING, description: 'Short context reason for executing the optimization cycle.' },
+          },
+        },
+      },
+      {
+        name: 'invokeMcpEndpointTool',
+        description: 'Calls a registered MCP (Model Context Protocol) point tool on GAIA Core Self-MCP or any registered external MCP server.',
+        ...b,
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            endpointId: { type: Type.STRING, description: 'MCP endpoint ID such as MCP-GAIA-CORE.' },
+            toolName: { type: Type.STRING, description: 'Tool name registered on the MCP endpoint.' },
+          },
+          required: ['endpointId', 'toolName'],
+        },
+      },
+      {
+        name: 'submitOfflineMinedTickets',
+        description: 'Scans unsubmitted offline/disconnected mined block logs and submits them as verified Stratum tickets settled to the Stripe and Coinbase rails on file.',
+        ...b,
+        parameters: {
+          type: Type.OBJECT,
+          properties: {
+            rail: { type: Type.STRING, description: 'Payment rail target: both, stripe, or coinbase.' },
+          },
+        },
+      },
     ];
   }
 
@@ -1969,6 +2030,79 @@ async function startServer() {
       return summary;
     }
 
+    if (name === 'crawlAndIntegrateGoogleDrive') {
+      const rawSrc = String(args.source || 'GOOGLE_DRIVE').toUpperCase();
+      const src = rawSrc === 'LOCAL_ARCHIVE' ? 'LOCAL_ARCHIVE' : rawSrc === 'LOCAL_DEVICE' ? 'LOCAL_DEVICE' : 'GOOGLE_DRIVE';
+      const summary = `Triggered Deep Drive/Device/Archive Discernment & Gemini Synthesis (${src}, autoIntegrate=${args.autoIntegrate !== false})`;
+      recordDecisionOnServer({
+        sourceInstance,
+        toolName: name,
+        args: { source: src, autoIntegrate: args.autoIntegrate !== false },
+        resultSummary: summary,
+        verdict: 'EXECUTED',
+      });
+      return summary;
+    }
+
+    if (name === 'setAutonomyLearningRateAndLoop') {
+      const lr = Math.max(1, Math.min(99, Math.round(Number(args.learningRate ?? serverAutonomyConfig.learningRate))));
+      serverAutonomyConfig.learningRate = lr;
+      if (typeof args.continuousLoopEnabled === 'boolean') {
+        serverAutonomyConfig.continuousLoopEnabled = args.continuousLoopEnabled;
+      }
+      if (args.crawlDepthPages !== undefined) {
+        serverAutonomyConfig.crawlDepthPages = Math.max(1, Math.min(10, Math.round(Number(args.crawlDepthPages))));
+      }
+      const summary = `Updated Learning Rate=${lr}/99, ContinuousLoop=${serverAutonomyConfig.continuousLoopEnabled}, CrawlDepth=${serverAutonomyConfig.crawlDepthPages}p`;
+      recordDecisionOnServer({
+        sourceInstance,
+        toolName: name,
+        args: { ...serverAutonomyConfig },
+        resultSummary: summary,
+        verdict: 'EXECUTED',
+      });
+      return summary;
+    }
+
+    if (name === 'runArbitrageAndMiningCycle') {
+      const summary = `Dispatched LR=${serverAutonomyConfig.learningRate} continuous Arbitrage + Mining MoE optimization cycle (${String(args.triggerReason || 'AUTONOMOUS')})`;
+      recordDecisionOnServer({
+        sourceInstance,
+        toolName: name,
+        args,
+        resultSummary: summary,
+        verdict: 'EXECUTED',
+      });
+      return summary;
+    }
+
+    if (name === 'invokeMcpEndpointTool') {
+      const endpointId = String(args.endpointId || 'MCP-GAIA-CORE').trim();
+      const toolName = String(args.toolName || 'gaia.arbitrage.quote').trim();
+      const summary = `Queued MCP invocation [${endpointId}] -> ${toolName}`;
+      recordDecisionOnServer({
+        sourceInstance,
+        toolName: name,
+        args: { endpointId, toolName },
+        resultSummary: summary,
+        verdict: 'EXECUTED',
+      });
+      return summary;
+    }
+
+    if (name === 'submitOfflineMinedTickets') {
+      const targetRail = String(args.rail || 'both').toLowerCase();
+      const summary = `Dispatched offline mined block ticket reconciliation -> Stratum & rails (${targetRail})`;
+      recordDecisionOnServer({
+        sourceInstance,
+        toolName: name,
+        args: { rail: targetRail },
+        resultSummary: summary,
+        verdict: 'EXECUTED',
+      });
+      return summary;
+    }
+
     recordDecisionOnServer({
       sourceInstance,
       toolName: name,
@@ -1978,6 +2112,339 @@ async function startServer() {
     });
     return `Action ${name} dispatched cleanly`;
   }
+
+  // =========================================================================
+  // SERVER AUTONOMY CONFIG (LR=99), CONTINUOUS ARBITRAGE/MINING & MCP POINTS
+  // =========================================================================
+  const serverAutonomyConfig = {
+    learningRate: 99,
+    crawlDepthPages: 8,
+    crawlMaxFiles: 40,
+    signalMinThreshold: 1,
+    arbitrageMinEdgeBps: 1.5,
+    continuousLoopEnabled: true,
+    loopIntervalSec: 45,
+    autoMintEngrams: true,
+    autoApplyPoolArbitrage: true,
+  };
+
+  interface ServerMcpEndpoint {
+    id: string;
+    name: string;
+    url: string;
+    transport: 'http-jsonrpc' | 'sse-jsonrpc';
+    enabled: boolean;
+    status: 'CONNECTED' | 'UNVERIFIED' | 'ERROR';
+    protocolVersion: string;
+    tools: Array<{ name: string; description: string }>;
+    resources: Array<{ uri: string; name: string }>;
+    lastCheckedAt: string | null;
+    lastError?: string | null;
+    authHeader?: string;
+  }
+
+  const mcpEndpoints: ServerMcpEndpoint[] = [
+    {
+      id: 'MCP-GAIA-CORE',
+      name: 'GAIA Core Self-MCP Point',
+      url: 'internal://gaia-mcp/v1',
+      transport: 'http-jsonrpc',
+      enabled: true,
+      status: 'CONNECTED',
+      protocolVersion: '2025-03-26',
+      tools: [
+        { name: 'gaia.arbitrage.quote', description: 'Compute live StableSwap & Conductive AMM spread across Domain A/B' },
+        { name: 'gaia.mining.status', description: 'Inspect active Stratum pool, difficulty bits, shares & yield multiplier' },
+        { name: 'gaia.autonomy.profile', description: 'Read current LR=99 autonomy configuration and pool states' },
+      ],
+      resources: [
+        { uri: 'gaia://archive/catalog', name: '39-File Local AI Studio Archive Index' },
+        { uri: 'gaia://ledger/decisions', name: 'Autonomous Decision Ledger' },
+      ],
+      lastCheckedAt: new Date().toISOString(),
+      lastError: null,
+    },
+  ];
+
+  function sanitizeMcpEndpoint(ep: ServerMcpEndpoint) {
+    const { authHeader: _omit, ...safe } = ep;
+    return safe;
+  }
+
+  function validateExternalMcpUrl(rawUrl: string): { ok: true; url: URL } | { ok: false; error: string } {
+    try {
+      const parsed = new URL(rawUrl.trim());
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return { ok: false, error: 'MCP endpoint must use https:// or http://' };
+      }
+      const host = parsed.hostname.toLowerCase();
+      if (
+        !host ||
+        host === '0.0.0.0' ||
+        host === '169.254.169.254' ||
+        host.startsWith('169.254.') ||
+        host === 'metadata.google.internal' ||
+        host.endsWith('.internal') ||
+        host.startsWith('fd00:')
+      ) {
+        return { ok: false, error: 'Blocked internal metadata or unsafe host target' };
+      }
+      return { ok: true, url: parsed };
+    } catch {
+      return { ok: false, error: 'Invalid MCP URL format' };
+    }
+  }
+
+  async function probeExternalMcpEndpoint(ep: ServerMcpEndpoint): Promise<void> {
+    if (ep.url.startsWith('internal://')) {
+      ep.status = 'CONNECTED';
+      ep.lastCheckedAt = new Date().toISOString();
+      ep.lastError = null;
+      return;
+    }
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      };
+      if (ep.authHeader) headers.Authorization = ep.authHeader;
+
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 5000);
+      const initRes = await fetch(ep.url, {
+        method: 'POST',
+        headers,
+        signal: controller.signal,
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-03-26',
+            capabilities: {},
+            clientInfo: { name: 'gaia-nexus', version: '2.0.0' },
+          },
+        }),
+      });
+      clearTimeout(t);
+      if (!initRes.ok) {
+        ep.status = 'ERROR';
+        ep.lastError = `HTTP ${initRes.status}`;
+        ep.lastCheckedAt = new Date().toISOString();
+        return;
+      }
+
+      const initJson = (await initRes.json().catch(() => ({}))) as {
+        result?: { protocolVersion?: string };
+      };
+      ep.protocolVersion = initJson.result?.protocolVersion || '2025-03-26';
+
+      const toolsRes = await fetch(ep.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
+      });
+      if (toolsRes.ok) {
+        const tj = (await toolsRes.json().catch(() => ({}))) as {
+          result?: { tools?: Array<{ name?: string; description?: string }> };
+        };
+        if (Array.isArray(tj.result?.tools)) {
+          ep.tools = tj.result.tools.map((tool) => ({
+            name: String(tool.name || 'unnamed_tool'),
+            description: String(tool.description || ''),
+          }));
+        }
+      }
+      ep.status = 'CONNECTED';
+      ep.lastError = null;
+      ep.lastCheckedAt = new Date().toISOString();
+    } catch (err) {
+      ep.status = 'ERROR';
+      ep.lastError = err instanceof Error ? err.message : 'MCP handshake failed';
+      ep.lastCheckedAt = new Date().toISOString();
+    }
+  }
+
+  app.get('/ai/autonomy-config', (_req: Request, res: Response) => {
+    res.json({ ok: true, config: serverAutonomyConfig });
+  });
+
+  app.post('/ai/autonomy-config', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    if (body.learningRate !== undefined) {
+      serverAutonomyConfig.learningRate = Math.max(1, Math.min(99, Math.round(Number(body.learningRate))));
+    }
+    if (body.crawlDepthPages !== undefined) {
+      serverAutonomyConfig.crawlDepthPages = Math.max(1, Math.min(10, Math.round(Number(body.crawlDepthPages))));
+    }
+    if (body.crawlMaxFiles !== undefined) {
+      serverAutonomyConfig.crawlMaxFiles = Math.max(5, Math.min(60, Math.round(Number(body.crawlMaxFiles))));
+    }
+    if (body.signalMinThreshold !== undefined) {
+      serverAutonomyConfig.signalMinThreshold = Math.max(0, Math.min(20, Number(body.signalMinThreshold)));
+    }
+    if (body.arbitrageMinEdgeBps !== undefined) {
+      serverAutonomyConfig.arbitrageMinEdgeBps = Math.max(0.5, Math.min(50, Number(body.arbitrageMinEdgeBps)));
+    }
+    if (typeof body.continuousLoopEnabled === 'boolean') {
+      serverAutonomyConfig.continuousLoopEnabled = body.continuousLoopEnabled;
+    }
+    if (body.loopIntervalSec !== undefined) {
+      serverAutonomyConfig.loopIntervalSec = Math.max(15, Math.min(300, Math.round(Number(body.loopIntervalSec))));
+    }
+    if (typeof body.autoMintEngrams === 'boolean') {
+      serverAutonomyConfig.autoMintEngrams = body.autoMintEngrams;
+    }
+    if (typeof body.autoApplyPoolArbitrage === 'boolean') {
+      serverAutonomyConfig.autoApplyPoolArbitrage = body.autoApplyPoolArbitrage;
+    }
+    res.json({ ok: true, config: serverAutonomyConfig });
+  });
+
+  app.post('/v1/runtime/arbitrage-mining-cycle', (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const arb = (body.arbitrage && typeof body.arbitrage === 'object' ? body.arbitrage : {}) as Record<string, unknown>;
+    const recPool = String(arb.recommendedPoolId || '').trim();
+    let poolSwitched = false;
+    if (serverAutonomyConfig.autoApplyPoolArbitrage && recPool && miningPools.some((p) => p.id === recPool) && recPool !== activePoolId) {
+      activePoolId = recPool;
+      poolSwitched = true;
+    }
+    const rec = recordDecisionOnServer({
+      sourceInstance: 'RUNTIME_AUTONOMY_LR' + serverAutonomyConfig.learningRate,
+      toolName: 'continuousArbitrageMiningCycle',
+      args: {
+        cycleNumber: Number(body.cycleNumber ?? 1),
+        learningRate: serverAutonomyConfig.learningRate,
+        bestPair: arb.bestPair || 'USDC/DAI',
+        netEdgeBps: arb.netArbitrageEdgeBps ?? 0,
+      },
+      resultSummary: `Cycle #${Number(body.cycleNumber ?? 1)} LR=${serverAutonomyConfig.learningRate}: ${String(arb.bestPair || 'USDC/DAI')} (${String(arb.direction || 'A->B')}) edge=${String(arb.netArbitrageEdgeBps ?? 0)}bps, Pool=${activePoolId}${poolSwitched ? ' [AUTO-SWITCHED]' : ''}, Sources=${Array.isArray(body.sourcesScanned) ? body.sourcesScanned.join('+') : 'ARCHIVE'}`,
+      verdict: 'EXECUTED',
+    });
+    res.json({ ok: true, activePoolId, poolSwitched, decisionRecord: rec });
+  });
+
+  app.get('/v1/mcp/endpoints', (_req: Request, res: Response) => {
+    res.json({ ok: true, endpoints: mcpEndpoints.map(sanitizeMcpEndpoint) });
+  });
+
+  app.post('/v1/mcp/endpoints', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const name = String(body.name || '').trim().slice(0, 80) || 'External MCP Point';
+    const rawUrl = String(body.url || '').trim();
+    const check = validateExternalMcpUrl(rawUrl);
+    if (!check.ok) {
+      res.status(400).json({ ok: false, error: check.error });
+      return;
+    }
+    const ep: ServerMcpEndpoint = {
+      id: `MCP-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+      name,
+      url: check.url.toString(),
+      transport: 'http-jsonrpc',
+      enabled: true,
+      status: 'UNVERIFIED',
+      protocolVersion: '2025-03-26',
+      tools: [],
+      resources: [],
+      lastCheckedAt: null,
+      authHeader: typeof body.authHeader === 'string' && body.authHeader.trim() ? body.authHeader.trim() : undefined,
+    };
+    await probeExternalMcpEndpoint(ep);
+    mcpEndpoints.push(ep);
+    recordDecisionOnServer({
+      sourceInstance: 'MCP_REGISTRY',
+      toolName: 'registerMcpEndpoint',
+      args: { id: ep.id, name: ep.name, url: ep.url },
+      resultSummary: `Registered MCP Point ${ep.name} (${ep.status}, ${ep.tools.length} tools)`,
+      verdict: ep.status === 'ERROR' ? 'FAILED' : 'EXECUTED',
+    });
+    res.json({ ok: true, endpoint: sanitizeMcpEndpoint(ep), endpoints: mcpEndpoints.map(sanitizeMcpEndpoint) });
+  });
+
+  app.delete('/v1/mcp/endpoints/:id', (req: Request, res: Response) => {
+    const targetId = String(req.params.id || '').trim();
+    if (targetId === 'MCP-GAIA-CORE') {
+      res.status(400).json({ ok: false, error: 'Cannot remove core built-in MCP point.' });
+      return;
+    }
+    const idx = mcpEndpoints.findIndex((e) => e.id === targetId);
+    if (idx === -1) {
+      res.status(404).json({ ok: false, error: 'MCP endpoint not found' });
+      return;
+    }
+    mcpEndpoints.splice(idx, 1);
+    res.json({ ok: true, endpoints: mcpEndpoints.map(sanitizeMcpEndpoint) });
+  });
+
+  app.post('/v1/mcp/call', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const endpointId = String(body.endpointId || 'MCP-GAIA-CORE').trim();
+    const toolName = String(body.toolName || '').trim();
+    const argumentsObj = (body.argumentsObj && typeof body.argumentsObj === 'object' ? body.argumentsObj : {}) as Record<string, unknown>;
+    const ep = mcpEndpoints.find((e) => e.id === endpointId);
+    if (!ep) {
+      res.status(404).json({ ok: false, error: `Unknown MCP endpoint ${endpointId}` });
+      return;
+    }
+
+    if (ep.id === 'MCP-GAIA-CORE') {
+      let result: Record<string, unknown> = {};
+      if (toolName === 'gaia.mining.status') {
+        result = { activePoolId, difficultyBits: currentStratumDifficulty, sharesAccepted: stratumSharesAccepted, pools: miningPools };
+      } else if (toolName === 'gaia.autonomy.profile') {
+        result = { config: serverAutonomyConfig };
+      } else {
+        result = {
+          pair: 'USDC/DAI',
+          ampA: 100,
+          estimatedSpreadBps: 4.8 + (serverAutonomyConfig.learningRate / 99) * 2.1,
+          activePoolId,
+          timestamp: new Date().toISOString(),
+        };
+      }
+      recordDecisionOnServer({
+        sourceInstance: 'MCP_INVOKER',
+        toolName: `${ep.id}:${toolName}`,
+        args: argumentsObj,
+        resultSummary: `MCP ${ep.id} executed ${toolName}`,
+        verdict: 'EXECUTED',
+      });
+      res.json({ ok: true, result, summary: `Executed ${toolName} on ${ep.name}` });
+      return;
+    }
+
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (ep.authHeader) headers.Authorization = ep.authHeader;
+      const rpcRes = await fetch(ep.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: Date.now(),
+          method: 'tools/call',
+          params: { name: toolName, arguments: argumentsObj },
+        }),
+      });
+      const rpcJson = (await rpcRes.json().catch(() => ({}))) as { result?: unknown; error?: { message?: string } };
+      if (!rpcRes.ok || rpcJson.error) {
+        res.status(502).json({ ok: false, error: rpcJson.error?.message || `MCP HTTP ${rpcRes.status}` });
+        return;
+      }
+      recordDecisionOnServer({
+        sourceInstance: 'MCP_INVOKER',
+        toolName: `${ep.id}:${toolName}`,
+        args: argumentsObj,
+        resultSummary: `MCP external ${ep.name} called ${toolName}`,
+        verdict: 'EXECUTED',
+      });
+      res.json({ ok: true, result: rpcJson.result, summary: `External MCP ${ep.name} executed ${toolName}` });
+    } catch (err) {
+      res.status(502).json({ ok: false, error: err instanceof Error ? err.message : 'MCP call failed' });
+    }
+  });
 
   app.get('/ai/vibe-engrams', (_req: Request, res: Response) => {
     res.json({ ok: true, vibeEngrams });
@@ -2024,6 +2491,234 @@ async function startServer() {
 
   app.get('/ai/wrappers', (_req: Request, res: Response) => {
     res.json({ ok: true, wrappers: wrapperDefinitions });
+  });
+
+  // Read-only catalog of local AI Studio / Drive archive files (strictly confined to public/assets/aistudio)
+  function collectLocalArchiveArtifacts(maxExcerptFiles = 14) {
+    const archiveRoot = path.resolve(process.cwd(), 'public', 'assets', 'aistudio');
+    if (!fs.existsSync(archiveRoot)) {
+      return { totalFiles: 0, artifacts: [] as Array<Record<string, unknown>> };
+    }
+    const entries = fs.readdirSync(archiveRoot, { withFileTypes: true });
+    const kwList = [
+      'mmr', 'merkle', 'coprime', 'prime', 'galois', 'gf256', 'lattice', '4d', 'engram',
+      'sovereign', 'moe', 'stableswap', 'bft', 'finite field', 'rotor', 'ntt', 'sha256', 'dual',
+    ];
+    const catalog: Array<{
+      fileName: string;
+      sizeBytes: number;
+      ext: string;
+      relevanceScore: number;
+      detectedKeywords: string[];
+      excerpt: string;
+      extractedCodeBlocks: string[];
+    }> = [];
+
+    for (const ent of entries) {
+      if (!ent.isFile()) continue;
+      const fullPath = path.resolve(archiveRoot, ent.name);
+      if (!fullPath.startsWith(archiveRoot + path.sep)) continue;
+      const stat = fs.statSync(fullPath);
+      const ext = path.extname(ent.name).toLowerCase() || '.txt';
+      const isReadableText =
+        !['.png', '.jpg', '.jpeg', '.webp', '.pdf', '.zip', '.bin', '.mhtml'].includes(ext) &&
+        !(ext === '.html' && stat.size > 512 * 1024);
+
+      let excerpt = '';
+      const detectedKeywords: string[] = [];
+      let score = 0;
+      const extractedCodeBlocks: string[] = [];
+
+      const lowerName = ent.name.toLowerCase();
+      for (const kw of kwList) {
+        if (lowerName.includes(kw)) {
+          detectedKeywords.push(kw);
+          score += 4;
+        }
+      }
+
+      if (isReadableText && stat.size > 0 && stat.size <= 1024 * 1024) {
+        try {
+          const raw = fs.readFileSync(fullPath, 'utf8').slice(0, 6000);
+          excerpt = raw.slice(0, 1200);
+          const lowerRaw = raw.toLowerCase();
+          for (const kw of kwList) {
+            if (lowerRaw.includes(kw) && !detectedKeywords.includes(kw)) {
+              detectedKeywords.push(kw);
+              score += 2;
+            }
+          }
+          const fnLines = raw
+            .split('\n')
+            .filter((l) => /^\s*(def |class |function |const |export |fn )/.test(l))
+            .slice(0, 12);
+          if (fnLines.length > 0) extractedCodeBlocks.push(fnLines.join('\n').slice(0, 500));
+        } catch {
+          // Ignore binary / non-utf8 files cleanly
+        }
+      }
+
+      catalog.push({
+        fileName: ent.name,
+        sizeBytes: stat.size,
+        ext,
+        relevanceScore: score,
+        detectedKeywords: detectedKeywords.slice(0, 10),
+        excerpt,
+        extractedCodeBlocks,
+      });
+    }
+
+    catalog.sort((a, b) => b.relevanceScore - a.relevanceScore || b.sizeBytes - a.sizeBytes);
+    const trimmed = catalog.map((item, idx) =>
+      idx < maxExcerptFiles ? item : { ...item, excerpt: '', extractedCodeBlocks: [] }
+    );
+    return { totalFiles: catalog.length, artifacts: trimmed };
+  }
+
+  app.get('/v1/archive/catalog', (_req: Request, res: Response) => {
+    try {
+      const result = collectLocalArchiveArtifacts(12);
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: err instanceof Error ? err.message : 'Archive catalog read failed' });
+    }
+  });
+
+  app.post('/ai/drive-synthesize', async (req: Request, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const rawSrc = String(body.source || 'GOOGLE_DRIVE').toUpperCase();
+    const source =
+      rawSrc === 'LOCAL_ARCHIVE' ? 'LOCAL_ARCHIVE' : rawSrc === 'LOCAL_DEVICE' ? 'LOCAL_DEVICE' : 'GOOGLE_DRIVE';
+    const focusGoal = String(
+      body.focusGoal ||
+        'Extract algorithms, arbitrage & AMM spread optimization edges, mining pool / PoW boosts, MMR/FEC cryptographic upgrades, and compact Polyglot Engram code snippets tuned at learningRate=99.'
+    ).slice(0, 600);
+
+    let inputArtifacts = Array.isArray(body.artifacts)
+      ? (body.artifacts as Array<Record<string, unknown>>).slice(0, 18)
+      : [];
+
+    if (inputArtifacts.length === 0 && source === 'LOCAL_ARCHIVE') {
+      const local = collectLocalArchiveArtifacts(14);
+      inputArtifacts = local.artifacts.filter((a) => Boolean(a.excerpt)).slice(0, 14);
+    }
+
+    if (inputArtifacts.length === 0) {
+      res.status(400).json({
+        ok: false,
+        error: 'No readable artifacts supplied. Sign in to deep-crawl Google Drive, select a local device folder, or choose LOCAL_ARCHIVE.',
+      });
+      return;
+    }
+
+    const digestText = inputArtifacts
+      .map((a, idx) => {
+        const name = String(a.fileName || `artifact_${idx + 1}`).slice(0, 120);
+        const kws = Array.isArray(a.detectedKeywords) ? a.detectedKeywords.join(', ') : '';
+        const disc = (a.discernment && typeof a.discernment === 'object'
+          ? `class=${String((a.discernment as Record<string, unknown>).primaryClass || 'GEN')}, arb=${String((a.discernment as Record<string, unknown>).arbitrageScore ?? 0)}, mine=${String((a.discernment as Record<string, unknown>).miningCryptoScore ?? 0)}`
+          : '');
+        const code = Array.isArray(a.extractedCodeBlocks) ? a.extractedCodeBlocks.slice(0, 2).join('\n') : '';
+        const excerpt = String(a.excerpt || '').slice(0, 1000);
+        return `[#${idx + 1} ${name}] ${disc} keywords=(${kws})\nEXCERPT:\n${excerpt}\nCODE_SIGS:\n${code}`;
+      })
+      .join('\n\n---\n\n')
+      .slice(0, 24000);
+
+    try {
+      const ai = getGeminiClient();
+      const response = await ai.models.generateContent({
+        model: AI_MODEL_ID,
+        contents: `You are GAIA NEXUS Principal Research Architect operating at LearningRate=${serverAutonomyConfig.learningRate}/99. Analyze these discerned ${source} artifacts and synthesize concrete upgrades for PoW mining yield, cross-domain AMM/StableSwap arbitrage, 4D lattice math, MMR witnesses, and compact Polyglot Engrams.\n\nFOCUS GOAL: ${focusGoal}\n\nDISCERNED ARTIFACTS:\n${digestText}`,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              executiveSummary: { type: Type.STRING },
+              algorithms: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    name: { type: Type.STRING },
+                    sourceFile: { type: Type.STRING },
+                    mathematicalCore: { type: Type.STRING },
+                    integrationTarget: { type: Type.STRING },
+                    gainSummary: { type: Type.STRING },
+                  },
+                  required: ['name', 'sourceFile', 'mathematicalCore', 'integrationTarget', 'gainSummary'],
+                },
+              },
+              concepts: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    title: { type: Type.STRING },
+                    domain: { type: Type.STRING },
+                    actionableUpgrade: { type: Type.STRING },
+                  },
+                  required: ['title', 'domain', 'actionableUpgrade'],
+                },
+              },
+              engramSnippets: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    title: { type: Type.STRING },
+                    rationale: { type: Type.STRING },
+                    polyglotStepCode: {
+                      type: Type.STRING,
+                      description: 'Single-line safe GAIA Polyglot Engram function in exact form: fn step(x, w) { return ...; } using only arithmetic/bitwise ops on x and w.',
+                    },
+                  },
+                  required: ['title', 'rationale', 'polyglotStepCode'],
+                },
+              },
+              recommendedParams: {
+                type: Type.OBJECT,
+                properties: {
+                  difficultyBits: { type: Type.INTEGER },
+                  primeModulus: { type: Type.INTEGER },
+                  sparseMoEThreshold: { type: Type.NUMBER },
+                  note: { type: Type.STRING },
+                },
+                required: ['difficultyBits', 'primeModulus', 'sparseMoEThreshold', 'note'],
+              },
+            },
+            required: ['executiveSummary', 'algorithms', 'concepts', 'engramSnippets', 'recommendedParams'],
+          },
+        },
+      });
+
+      const rawText = response.text || '{}';
+      const synthesis = JSON.parse(rawText) as Record<string, unknown>;
+      const rec = recordDecisionOnServer({
+        sourceInstance: 'GEMINI_ARCHITECT',
+        toolName: 'synthesizeDriveKnowledge',
+        args: { source, artifactsAnalyzed: inputArtifacts.length },
+        resultSummary: `Synthesized ${Array.isArray(synthesis.algorithms) ? synthesis.algorithms.length : 0} algorithms & ${Array.isArray(synthesis.engramSnippets) ? synthesis.engramSnippets.length : 0} Engrams from ${inputArtifacts.length} ${source} files`,
+        verdict: 'EXECUTED',
+      });
+
+      res.json({
+        ok: true,
+        source,
+        artifactsAnalyzed: inputArtifacts.length,
+        synthesis,
+        decisionRecord: rec,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Drive knowledge synthesis failed',
+      });
+    }
   });
 
   app.post('/ai/wrappers/trigger', async (req: Request, res: Response) => {
@@ -2304,6 +2999,13 @@ async function startServer() {
   });
 
   // Direct Root Payment Connectors (Key-Aware Stripe & Coinbase + Transparent Sandbox Mode)
+  function classifyStripeKeyStatus(rawKey?: string): 'LIVE_KEY_CONFIGURED' | 'INVALID_PUBLISHABLE_KEY_IN_SECRET_SLOT' | 'SIMULATED_SANDBOX_TEST' {
+    const k = String(rawKey || '').trim();
+    if (!k) return 'SIMULATED_SANDBOX_TEST';
+    if (k.startsWith('pk_')) return 'INVALID_PUBLISHABLE_KEY_IN_SECRET_SLOT';
+    return 'LIVE_KEY_CONFIGURED';
+  }
+
   async function settleStripeConcept(amountUsdRaw: unknown) {
     const parsedAmt = Number(amountUsdRaw ?? 2.5);
     if (!Number.isFinite(parsedAmt) || parsedAmt < 0.5 || parsedAmt > 10000) {
@@ -2313,6 +3015,9 @@ async function startServer() {
     const stripeKey = process.env.STRIPE_SECRET_KEY?.trim();
 
     if (stripeKey) {
+      if (stripeKey.startsWith('pk_')) {
+        throw new Error('STRIPE_SECRET_KEY holds a publishable key (pk_...); set a Stripe secret key (sk_test_... or sk_live_...) in environment secrets.');
+      }
       const formBody = new URLSearchParams({
         amount: String(Math.round(amountUsd * 100)),
         currency: 'usd',
@@ -2326,7 +3031,13 @@ async function startServer() {
         },
         body: formBody.toString(),
       });
-      const json = (await resp.json()) as { id?: string; status?: string; error?: { message?: string } };
+      const rawText = await resp.text();
+      let json: { id?: string; status?: string; error?: { message?: string } } = {};
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Stripe API returned non-JSON response (HTTP ${resp.status}).`);
+      }
       if (!resp.ok) {
         throw new Error(json.error?.message || `Stripe API HTTP ${resp.status}`);
       }
@@ -2375,10 +3086,16 @@ async function startServer() {
           name: 'GAIA NEXUS PoW Reward Concept Test',
           description: 'Verified PoW + 256-block stake payout concept test',
           pricing_type: 'fixed_price',
-          local_price: { amount: String((parsedAmt * 90000).toFixed(2)), currency: 'USD' },
+          local_price: { amount: String(Math.max(0.5, parsedAmt * 90000).toFixed(2)), currency: 'USD' },
         }),
       });
-      const json = (await resp.json()) as { data?: { id?: string; code?: string }; error?: { message?: string } };
+      const rawText = await resp.text();
+      let json: { data?: { id?: string; code?: string }; error?: { message?: string } } = {};
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Coinbase Commerce returned HTTP ${resp.status} non-JSON response (verify COINBASE_COMMERCE_API_KEY).`);
+      }
       if (!resp.ok) {
         throw new Error(json.error?.message || `Coinbase Commerce HTTP ${resp.status}`);
       }
@@ -2436,16 +3153,262 @@ async function startServer() {
   });
 
   app.get('/payments/status', (_req: Request, res: Response) => {
-    const stripeLive = Boolean(process.env.STRIPE_SECRET_KEY?.trim());
+    const stripeMode = classifyStripeKeyStatus(process.env.STRIPE_SECRET_KEY);
     const coinbaseLive = Boolean(process.env.COINBASE_COMMERCE_API_KEY?.trim());
     res.json({
       ok: true,
       stripeConnected: true,
       coinbaseConnected: true,
-      stripeMode: stripeLive ? 'LIVE_KEY_CONFIGURED' : 'SIMULATED_SANDBOX_TEST',
+      stripeMode,
       coinbaseMode: coinbaseLive ? 'LIVE_KEY_CONFIGURED' : 'SIMULATED_SANDBOX_TEST',
       stratumPoolsMode: 'LOCAL_STRATUM_PROTOCOL_SIMULATOR',
       arbitrageEngine: 'ACTIVE',
+    });
+  });
+
+  // Offline Mined Block Ticket Reconciliation & Settlement to Rails on File
+  interface SettledBlockTicketRecord {
+    ticketId: string;
+    dedupeKey: string;
+    blockIndex: number;
+    nonce: number;
+    blockHash: string;
+    zeroBits: number;
+    source: string;
+    poolId: string;
+    rewardTau: number;
+    zkVrfProof: string;
+    batchId: string;
+    settledAt: string;
+  }
+
+  interface SettledRailBatchRecord {
+    batchId: string;
+    railPreference: 'stripe' | 'coinbase' | 'both';
+    submittedCount: number;
+    newlyAcceptedCount: number;
+    duplicateSkippedCount: number;
+    totalVerifiedTau: number;
+    railReceipts: Array<Record<string, unknown>>;
+    settledAt: string;
+  }
+
+  const submittedBlockTicketRegistry = new Map<string, SettledBlockTicketRecord>();
+  const settledRailBatches: SettledRailBatchRecord[] = [];
+
+  app.get('/v1/stratum/tickets', (_req: Request, res: Response) => {
+    const stripeMode = classifyStripeKeyStatus(process.env.STRIPE_SECRET_KEY);
+    const coinbaseLive = Boolean(process.env.COINBASE_COMMERCE_API_KEY?.trim());
+    let totalSettledTau = 0;
+    const recentTickets = Array.from(submittedBlockTicketRegistry.values());
+    for (const t of recentTickets) {
+      totalSettledTau += t.rewardTau;
+    }
+    res.json({
+      ok: true,
+      totalTicketsSettled: submittedBlockTicketRegistry.size,
+      totalBatches: settledRailBatches.length,
+      totalSettledTau: Number(totalSettledTau.toFixed(6)),
+      railModes: {
+        stripe: stripeMode,
+        coinbase: coinbaseLive ? 'LIVE_KEY_CONFIGURED' : 'SIMULATED_SANDBOX_TEST',
+      },
+      recentTickets: recentTickets.slice(-100).reverse(),
+      recentBatches: settledRailBatches.slice(0, 20),
+    });
+  });
+
+  app.post('/v1/stratum/submit-ticket-batch', async (req: Request, res: Response) => {
+    if (req.headers.origin && !isSameOriginRequest(req)) {
+      res.status(403).json({ ok: false, error: 'CROSS_ORIGIN_TICKET_SUBMIT_REJECTED' });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const rawTickets = Array.isArray(body.tickets) ? body.tickets : [];
+    if (rawTickets.length === 0) {
+      res.status(400).json({ ok: false, error: 'No block tickets provided in batch.' });
+      return;
+    }
+    if (rawTickets.length > 500) {
+      res.status(400).json({ ok: false, error: 'Ticket batch exceeds maximum size of 500 per request.' });
+      return;
+    }
+
+    const railRaw = String(body.rail || 'both').toLowerCase();
+    const railPreference: 'stripe' | 'coinbase' | 'both' =
+      railRaw === 'stripe' ? 'stripe' : railRaw === 'coinbase' ? 'coinbase' : 'both';
+    const settleToRails = body.settleToRails !== false;
+    const batchId = `BATCH-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+
+    const ticketReceipts: SettledBlockTicketRecord[] = [];
+    let newlyAcceptedCount = 0;
+    let duplicateSkippedCount = 0;
+    let rejectedCount = 0;
+    let totalVerifiedTau = 0;
+
+    for (let i = 0; i < rawTickets.length; i++) {
+      const item = (rawTickets[i] && typeof rawTickets[i] === 'object' ? rawTickets[i] : {}) as Record<string, unknown>;
+      const blockIndexRaw = Number(item.blockIndex ?? i);
+      const blockIndex = Number.isFinite(blockIndexRaw) && blockIndexRaw >= 0 ? Math.floor(blockIndexRaw) : 0;
+      const nonceRaw = Number(item.nonce ?? 0);
+      const nonce = Number.isFinite(nonceRaw) && nonceRaw >= 0 ? Math.floor(nonceRaw) : 0;
+      const headerPrefix = typeof item.headerPrefix === 'string' && item.headerPrefix.trim()
+        ? item.headerPrefix.trim().slice(0, 96)
+        : `GAIA_OFFLINE_BLK_${blockIndex}`;
+      const rawHash = typeof item.blockHash === 'string' ? item.blockHash.trim().toLowerCase().replace(/^0x/, '') : '';
+      const validHexHash = /^[0-9a-f]{64}$/.test(rawHash) ? rawHash : sha256DoubleHexFromHex(sha256Hex(`${headerPrefix}|${nonce}`));
+      const requestedId = typeof item.ticketId === 'string' && item.ticketId.trim()
+        ? item.ticketId.trim().slice(0, 64).replace(/[^a-zA-Z0-9._:-]/g, '')
+        : `TKT-BLK-${String(blockIndex).padStart(5, '0')}`;
+      const source = typeof item.source === 'string' && item.source.trim()
+        ? item.source.trim().slice(0, 48).replace(/[^a-zA-Z0-9._:-]/g, '_')
+        : 'OFFLINE_LOG';
+      const dedupeKey = `${blockIndex}:${validHexHash}:${nonce}`;
+
+      if (submittedBlockTicketRegistry.has(dedupeKey)) {
+        duplicateSkippedCount++;
+        continue;
+      }
+
+      const zeroBitsInput = typeof item.zeroBits === 'number' && Number.isFinite(item.zeroBits)
+        ? Math.max(4, Math.min(64, Math.floor(item.zeroBits)))
+        : undefined;
+
+      const evalRes = evaluateStratumShare({
+        nonce,
+        headerPrefix,
+        blockHash: validHexHash,
+        zeroBits: zeroBitsInput,
+        poolId: typeof item.poolId === 'string' ? item.poolId : activePoolId,
+        minRequiredBits: 4,
+      });
+
+      if (!evalRes.validShare) {
+        rejectedCount++;
+        continue;
+      }
+
+      const rec: SettledBlockTicketRecord = {
+        ticketId: requestedId,
+        dedupeKey,
+        blockIndex,
+        nonce,
+        blockHash: evalRes.blockHash,
+        zeroBits: evalRes.zeroBits,
+        source,
+        poolId: evalRes.poolId,
+        rewardTau: evalRes.poolBonusTau,
+        zkVrfProof: evalRes.zkVrfProof,
+        batchId,
+        settledAt: evalRes.timestamp,
+      };
+      submittedBlockTicketRegistry.set(dedupeKey, rec);
+      ticketReceipts.push(rec);
+      newlyAcceptedCount++;
+      totalVerifiedTau = Number((totalVerifiedTau + evalRes.poolBonusTau).toFixed(6));
+    }
+
+    const railReceipts: Array<Record<string, unknown>> = [];
+    const railErrors: string[] = [];
+
+    if (settleToRails && totalVerifiedTau > 0) {
+      const splitRatio = railPreference === 'both' ? 0.5 : 1.0;
+      if (railPreference === 'stripe' || railPreference === 'both') {
+        const usdAmount = Math.max(0.5, Number((totalVerifiedTau * splitRatio * 2.4).toFixed(2)));
+        try {
+          const stripeRes = await settleStripeConcept(usdAmount);
+          railReceipts.push({ ...stripeRes, batchId, ticketsSettled: newlyAcceptedCount });
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          railErrors.push(`Stripe: ${errMsg}`);
+          railReceipts.push({
+            ok: true,
+            mode: 'LOCAL_ESCROW_QUEUED_RAIL_AUTH_REQUIRED',
+            simulated: true,
+            provider: 'Stripe',
+            chargeId: `escrow_stripe_${crypto.randomBytes(6).toString('hex')}`,
+            amountUsd: usdAmount,
+            status: 'HELD_IN_LOCAL_ESCROW_CHECK_STRIPE_SECRET_KEY',
+            errorDetail: errMsg,
+            batchId,
+            ticketsSettled: newlyAcceptedCount,
+            timestamp: new Date().toISOString(),
+          });
+        }
+      }
+      if (railPreference === 'coinbase' || railPreference === 'both') {
+        const btcAmount = Math.max(0.00001, Number((totalVerifiedTau * splitRatio * 0.00048).toFixed(6)));
+        try {
+          const cbRes = await settleCoinbaseConcept(btcAmount);
+          railReceipts.push({ ...cbRes, batchId, ticketsSettled: newlyAcceptedCount });
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : String(err);
+          railErrors.push(`Coinbase: ${errMsg}`);
+          railReceipts.push({
+            ok: true,
+            mode: 'LOCAL_ESCROW_QUEUED_RAIL_AUTH_REQUIRED',
+            simulated: true,
+            provider: 'Coinbase',
+            chargeId: `escrow_cb_${crypto.randomBytes(6).toString('hex')}`,
+            cryptoAmount: `${btcAmount.toFixed(6)} BTC`,
+            status: 'HELD_IN_LOCAL_ESCROW_CHECK_COINBASE_KEY',
+            errorDetail: errMsg,
+            batchId,
+            ticketsSettled: newlyAcceptedCount,
+            timestamp: new Date().toISOString(),
+          });
+        }
+      }
+    }
+
+    const batchRecord: SettledRailBatchRecord = {
+      batchId,
+      railPreference,
+      submittedCount: rawTickets.length,
+      newlyAcceptedCount,
+      duplicateSkippedCount,
+      totalVerifiedTau,
+      railReceipts,
+      settledAt: new Date().toISOString(),
+    };
+    if (newlyAcceptedCount > 0 || railReceipts.length > 0) {
+      settledRailBatches.unshift(batchRecord);
+      if (settledRailBatches.length > 64) settledRailBatches.length = 64;
+    }
+
+    const ledgerRec = recordDecisionOnServer({
+      sourceInstance: 'OFFLINE_TICKET_BATCH',
+      toolName: 'submitOfflineMinedTickets',
+      args: { batchId, count: rawTickets.length, rail: railPreference },
+      resultSummary: `Batch ${batchId}: accepted=${newlyAcceptedCount}, dup=${duplicateSkippedCount}, rejected=${rejectedCount}, tau=${totalVerifiedTau.toFixed(6)}, rails=${railReceipts.map((r) => `${r.provider}[${r.mode}]`).join('+') || 'NONE'}`,
+      verdict: newlyAcceptedCount > 0 || duplicateSkippedCount > 0 ? 'EXECUTED' : 'FAILED',
+    });
+
+    const stripeMode = classifyStripeKeyStatus(process.env.STRIPE_SECRET_KEY);
+    const coinbaseLive = Boolean(process.env.COINBASE_COMMERCE_API_KEY?.trim());
+    const activePool = getActivePool();
+
+    res.json({
+      ok: true,
+      batchId,
+      submittedCount: rawTickets.length,
+      newlyAcceptedCount,
+      duplicateSkippedCount,
+      rejectedCount,
+      totalVerifiedTau,
+      activePoolId: activePool.id,
+      poolSharesAccepted: activePool.sharesAccepted,
+      globalSharesAccepted: stratumSharesAccepted,
+      railModes: {
+        stripe: stripeMode,
+        coinbase: coinbaseLive ? 'LIVE_KEY_CONFIGURED' : 'SIMULATED_SANDBOX_TEST',
+      },
+      railReceipts,
+      railErrors,
+      ticketReceipts: ticketReceipts.slice(0, 50),
+      decisionRecord: ledgerRec,
+      checkedAt: batchRecord.settledAt,
     });
   });
 
@@ -3729,13 +4692,20 @@ async function startServer() {
       .map((v) => `"${v.title}" by ${v.artist} [${v.moodTag}]`)
       .join('; ');
 
+    const activeMcps = mcpEndpoints
+      .filter((e) => e.enabled)
+      .map((e) => `${e.id}(${e.tools.map((t) => t.name).join(',')})`)
+      .join('; ');
+
     const systemInstruction = [
-      'You are GAIA, the always-available voice co-pilot inside GAIA NEXUS.',
-      'You have full autonomous control over Stratum mining pools (POOL-BFT-01, POOL-EQUATOR-02, POOL-ZKFOLD-03), PoW difficulty (4-16 bits), miner pause/resume, Engram minting/staking, linear pipeline execution, and Antigravity sandbox delegation.',
-      `Collective Vibe & Music Memory Engrams: ${topVibes}.`,
+      'You are GAIA, the always-available autonomous co-pilot inside GAIA NEXUS.',
+      `Current Autonomy Profile: Learning Rate=${serverAutonomyConfig.learningRate}/99, Continuous Runtime Loop=${serverAutonomyConfig.continuousLoopEnabled ? 'ACTIVE every ' + serverAutonomyConfig.loopIntervalSec + 's' : 'PAUSED'}, CrawlDepth=${serverAutonomyConfig.crawlDepthPages} pages / ${serverAutonomyConfig.crawlMaxFiles} files.`,
+      'You have full autonomous control over Stratum mining pools (POOL-BFT-01, POOL-EQUATOR-02, POOL-ZKFOLD-03), PoW difficulty (4-16 bits), Conductive StableSwap cross-domain arbitrage cycles (runArbitrageAndMiningCycle), Deep Google Drive / Local Device / 39-file Archive synthesis (crawlAndIntegrateGoogleDrive), Learning Rate tuning (setAutonomyLearningRateAndLoop), MCP Point invocation (invokeMcpEndpointTool), Engram minting/staking, and Antigravity sandbox delegation.',
+      'To discern valuable files and algorithms across Google Drive or Local Device folders, rank artifacts by 5 signals: Code Structure, Arbitrage/AMM Edge, Mining/Consensus/Crypto Proofs, AI/Lattice Math, and Equation/Recency Density.',
+      `Active MCP Points: ${activeMcps}. Collective Vibe & Music Memory Engrams: ${topVibes}.`,
       alexaMode
         ? 'Ambient Smart-Speaker Mode is ON: if the operator is jamming, playing music on Alexa, or asks for a song matching the room vibe/mood, recommend a resonant track naturally—including speaking a clear acoustic cue like "Hey Alexa, play <Song> by <Artist>"—and call suggestVibeSongForSpeaker so it enters collective memory.'
-        : 'Respond concisely, warmly, and analytically; execute tools autonomously when optimizing yield or asked.',
+        : 'Respond concisely, warmly, and analytically; execute tools autonomously when optimizing yield, arbitrage, or asked.',
     ].join(' ');
 
     const pendingToolAcks = new Map<string, (resp: Record<string, unknown>) => void>();
