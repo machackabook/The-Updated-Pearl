@@ -9,6 +9,7 @@ import { initGenesis3Evidence } from './genesis3Evidence.ts';
 import { initLivingSystemConvergence } from './livingSystemConvergence.ts';
 import { gaiaLinearWorkflow } from './linearWorkflow.ts';
 import { aiInstancesCoordinator } from './aiInstances.ts';
+import { gaiaLiveVoice } from './liveVoiceClient.ts';
 
 initGaiaDriveBridge();
 initDriveSparseMount();
@@ -18,6 +19,7 @@ initGenesis3Evidence();
 initLivingSystemConvergence();
 void gaiaLinearWorkflow;
 void aiInstancesCoordinator;
+void gaiaLiveVoice;
 
 const rootEl = document.getElementById('root');
 if (rootEl) {
