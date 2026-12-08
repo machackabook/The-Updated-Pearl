@@ -19,6 +19,11 @@ jobs:
           script: |
             const payload = context.payload.client_payload || {};
             const source = payload.source || {};
+            const sender = context.payload.sender || {};
+            if (sender.login !== "Azazeleous") {
+              core.setFailed("Mesh dispatch sender is not the authorized CRYPTIC operator");
+              return;
+            }
             if (payload.protocol !== "nexus-mesh/1") {
               core.setFailed("Unsupported NEXUS mesh dispatch protocol");
               return;
@@ -29,6 +34,11 @@ jobs:
             }
             if (!/^[a-f0-9]{40}$/i.test(source.commit || "")) {
               core.setFailed("Invalid source commit identity");
+              return;
+            }
+            if (!Number.isSafeInteger(source.workflow_run_id) || source.workflow_run_id <= 0 ||
+                !/^https:\/\/github\.com\/Azazeleous\/CRYPTIC\/actions\/runs\/[0-9]+$/.test(source.workflow_run_url || "")) {
+              core.setFailed("Invalid source workflow run identity");
               return;
             }
             if (!Number.isFinite(Date.parse(payload.observed_at || ""))) {
