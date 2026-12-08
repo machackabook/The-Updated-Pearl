@@ -1,0 +1,75 @@
+name: NEXUS Mesh Dispatch Receiver
+
+on:
+  repository_dispatch:
+    types: [nexus_mesh_update]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validate source identity and event digest
+        id: validate
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const payload = context.payload.client_payload || {};
+            const source = payload.source || {};
+            if (payload.protocol !== "nexus-mesh/1") {
+              core.setFailed("Unsupported NEXUS mesh dispatch protocol");
+              return;
+            }
+            if (source.repository !== "Azazeleous/CRYPTIC") {
+              core.setFailed("Untrusted mesh event source");
+              return;
+            }
+            if (!/^[a-f0-9]{40}$/i.test(source.commit || "")) {
+              core.setFailed("Invalid source commit identity");
+              return;
+            }
+            if (!Number.isFinite(Date.parse(payload.observed_at || ""))) {
+              core.setFailed("Invalid event observation timestamp");
+              return;
+            }
+            const age = Date.now() - Date.parse(payload.observed_at);
+            if (age > 24 * 60 * 60 * 1000 || age < -5 * 60 * 1000) {
+              core.setFailed("Mesh dispatch timestamp outside acceptance window");
+              return;
+            }
+            const unsigned = {
+              protocol: payload.protocol,
+              source: payload.source,
+              observed_at: payload.observed_at,
+              beat: payload.beat
+            };
+            const canonical = JSON.stringify(unsigned);
+            const digest = require("crypto").createHash("sha256").update(canonical, "utf8").digest("hex");
+            if (digest !== payload.integrity?.sha256) {
+              core.setFailed("Mesh dispatch digest mismatch");
+              return;
+            }
+            const receipt = {
+              schema: "nexus-mesh-dispatch-receipt/1",
+              receiver: context.repo.owner + "/" + context.repo.repo,
+              source_repository: source.repository,
+              source_commit: source.commit,
+              source_workflow_run_id: source.workflow_run_id || null,
+              observed_at: payload.observed_at,
+              received_at: new Date().toISOString(),
+              digest_sha256: digest,
+              decision: "SOURCE_AND_DIGEST_VALIDATED",
+              local_device_verification: "NOT_PERFORMED"
+            };
+            require("fs").writeFileSync("nexus-mesh-dispatch-receipt.json", JSON.stringify(receipt, null, 2) + "\n");
+            core.notice("NEXUS mesh event validated. This does not enroll or command local devices.");
+      - name: Archive dispatch receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-mesh-dispatch-receipt
+          path: nexus-mesh-dispatch-receipt.json
+          if-no-files-found: error
+          retention-days: 14
