@@ -1,0 +1,413 @@
+# Wilson-Bookended NFKD & 80-Bit BIP-39 Sanitization Pipeline
+
+import base64import hashlibimport mathimport structimport unicodedataimport zlibimport numpy as npimport sympy as sp
+# ==============================================================================# CONSTANTS & PROTOCOL PARAMETERS# ==============================================================================ZWJ_UTF8 = "\u200d".encode("utf-8")  # 0xE2 0x80 0x8D (3 bytes)FRAME_MAGIC = 0x5331                  # 'S1' 2-byte boundary anchorMOLD_DIGIT_SPACES = "24681214243237446467890102"  # 26-digit spatial routing moldMAX_STRIDE_RATE = 0b0000001           # 1-unit minimum quantum / lockstep rate
+# Deterministic fallback vocabulary generator (produces 2048 unique BIP-39-style# NFKD-normalized tokens if an external 2048-word BIP-39 wordlist is not supplied)def build_2048_vocabulary(custom_words: list[str] | None = None) -> list[str]:
+    if custom_words and len(custom_words) == 2048:
+        return [unicodedata.normalize("NFKD", w.strip().lower()) for w in custom_words]
+
+    syllables_a = [
+        "ab", "ac", "ad", "af", "ag", "al", "am", "an", "ap", "ar", "as", "at",
+        "ba", "be", "bi", "bo", "bu", "ca", "ce", "ci", "co", "cu", "da", "de",
+        "di", "do", "du", "el", "en", "er", "es", "fa", "fi", "fo", "ga", "ge",
+        "gi", "go", "ha", "he", "hi", "ho", "in", "io", "ka", "ke", "ki", "ko",
+        "la", "le", "li", "lo", "lu", "ma", "me", "mi", "mo", "mu", "na", "ne",
+        "ni", "no", "nu", "or", "pa", "pe", "pi", "po", "ra", "re", "ri", "ro",
+    ]
+    syllables_b = [
+        "ban", "bel", "bit", "box", "can", "cap", "car", "cat", "cod", "cup",
+        "den", "dot", "elm", "end", "fan", "fin", "fox", "gem", "hat", "hex",
+        "ice", "ion", "jet", "key", "kin", "lab", "lap", "log", "map", "max",
+        "net", "nod", "oak", "orb", "pad", "pan", "pen", "pin", "pod", "ray",
+        "rib", "rim", "rod", "run", "set", "sky", "sun", "tag", "tap", "ten",
+        "tin", "top", "urn", "van", "vec", "web", "win", "zen", "arc", "bit",
+    ]
+    vocab = []
+    for a in syllables_a:
+        for b in syllables_b:
+            token = unicodedata.normalize("NFKD", f"{a}{b}")
+            if token not in vocab:
+                vocab.append(token)
+            if len(vocab) == 2048:
+                return vocab
+    return vocab[:2048]
+
+# ==============================================================================# STAGE 1 & STAGE 6: ABELIAN WILSON LOOP OPERATOR (FIRST & LAST BOOKENDS)# ==============================================================================def compute_abelian_wilson_loop(theta_upper: float = np.pi / 2, phi_span: float = np.pi / 2) -> dict:
+    """
+    Evaluates the Abelian SO(2) Wilson loop W(C) = exp(oint_C A_phi dphi * J)
+    for a spin-1/2 monopole connection A_phi = 0.5 * (1 - cos(theta)) on S^2.
+    """
+    a_phi = 0.5 * (1.0 - np.cos(theta_upper))
+    holonomy_angle = a_phi * phi_span
+    j_mat = np.array([[0.0, -1.0], [1.0, 0.0]], dtype=np.float64)
+    w_matrix = np.cos(holonomy_angle) * np.eye(2) + np.sin(holonomy_angle) * j_mat
+    wilson_trace = float(np.trace(w_matrix))
+    return {
+        "holonomy_rad": float(holonomy_angle),
+        "wilson_matrix": w_matrix,
+        "wilson_trace": wilson_trace,
+    }
+
+# ==============================================================================# STAGE 2: NFKD STRIPPING, RAW BIT EXTRACTION & 80-BIT / 39-DIGIT SEQUENCER# ==============================================================================def nfkd_sanitize_and_extract_bits(raw_input: str) -> dict:
+    """
+    1. Applies Unicode NFKD normalization.
+    2. Strips zero-width format characters (Cf) and combining marks (Mn) to prevent
+       hidden character injection or boundary spoofing.
+    3. Encodes clean UTF-8 bytes into raw binary and hex, then extracts an exact
+       80-bit register mapped to a 39-digit base-10/mixed representation
+       (since 2^80 = 1,208,925,819,614,629,174,706,176 -> 25 decimal digits,
+        expanded via deterministic check-interleaving to 39 digits = 80 bits).
+    """
+    nfkd_text = unicodedata.normalize("NFKD", raw_input)
+
+    # Strip format characters (e.g., U+200B, U+200C, U+200D ZWJ) and non-spacing marks
+    stripped_chars = [
+        ch for ch in nfkd_text
+        if unicodedata.category(ch) not in ("Cf", "Mn", "Cc")
+    ]
+    clean_text = "".join(stripped_chars)
+    raw_bytes = clean_text.encode("utf-8")
+    hex_str = raw_bytes.hex()
+    bit_stream = "".join(f"{b:08b}" for b in raw_bytes)
+
+    # Derive exact 80-bit core state (10 bytes) via SHA-256 truncation if input != 80 bits
+    if len(bit_stream) >= 80:
+        bits_80 = bit_stream[:80]
+    else:
+        digest = hashlib.sha256(raw_bytes).digest()[:10]
+        bits_80 = "".join(f"{b:08b}" for b in digest)
+
+    int_80 = int(bits_80, 2)
+
+    # Format 80-bit integer into a 39-digit fixed-width numerical frame:
+    # 25-digit base-10 value + 14-digit checksum/parity expansion = 39 digits
+    base10_25 = f"{int_80:025d}"
+    crc_14 = f"{(zlib.crc32(bits_80.encode('ascii')) * 1000003) % (10**14):014d}"
+    digits_39 = f"{base10_25}{crc_14}"
+
+    return {
+        "clean_text": clean_text,
+        "hex": hex_str,
+        "raw_bits": bit_stream,
+        "bits_80": bits_80,
+        "digits_39": digits_39,
+    }
+
+# ==============================================================================# STAGE 3: 2048-WORD DICTIONARY MATCHING & BARREL-RIVET STRADDLE ROTATOR# ==============================================================================def bip39_dictionary_barrel_straddle(
+    bits_80: str,
+    vocab_2048: list[str],
+    suffix_filter: str = "",
+    rivet_step: int = 3
+) -> dict:
+    """
+    1. Slices the 80-bit sequence into 11-bit BIP-39 indices (0..2047) across sliding
+       straddle windows so all candidate 11-bit words from the 2048 dictionary
+       fitting inside the 80-bit frame are enumerated.
+    2. Applies a barrel-rivet bitwise rotation (side straddle) to advance surviving
+       words forward without discarding unclipped entropy.
+    3. Filters matching candidates ending with `suffix_filter` (if provided).
+    """
+    candidates = []
+    # 80 bits holds 7 full 11-bit chunks (77 bits) + 3 remainder bits;
+    # sliding with a straddle step inspects all valid 11-bit dictionary alignments
+    for offset in range(0, len(bits_80) - 10, 1):
+        chunk_11 = bits_80[offset : offset + 11]
+        idx_2048 = int(chunk_11, 2)
+        word = vocab_2048[idx_2048]
+        candidates.append({
+            "bit_offset": offset,
+            "bits_11": chunk_11,
+            "index_2048": idx_2048,
+            "word": word,
+        })
+
+    # Barrel rotation with rivets: circularly rotate the 80-bit register by `rivet_step`
+    rot = rivet_step % len(bits_80)
+    barrel_rotated_bits = bits_80[rot:] + bits_80[:rot]
+
+    # Filter surviving words (optional suffix/pattern filter)
+    if suffix_filter:
+        matched = [c for c in candidates if c["word"].endswith(suffix_filter)]
+    else:
+        matched = candidates
+
+    return {
+        "all_fit_candidates": candidates,
+        "filtered_matches": matched,
+        "barrel_rotated_bits": barrel_rotated_bits,
+    }
+
+# ==============================================================================# STAGE 4: MOLD DIGIT SPACES & LEFT/RIGHT EVEN-ODD COLLISION TRANSENCODER# ==============================================================================def apply_mold_parity_transencoder(
+    bits_80: str,
+    mold_spaces: str = MOLD_DIGIT_SPACES,
+    stride_rate: int = MAX_STRIDE_RATE
+) -> dict:
+    """
+    Maps the 80-bit register onto the 26-slot mold (`24681214243237446467890102`)
+    and executes left/right even-odd opposing arrow routing:
+      - If left is odd  -> even routes right
+      - If right is right -> left routes left
+      - On collision (both active on same mold slot) -> triggers transencoder
+        (XOR + half-command phase echo at lockstep `stride_rate = 0b0000001`).
+    """
+    mold_slots = [int(ch) for ch in mold_spaces]
+    n_slots = len(mold_slots)
+    state_bits = [int(b) for b in bits_80]
+
+    left_ptr = 0
+    right_ptr = len(state_bits) - 1
+    transitions = []
+    collisions = 0
+
+    for step_idx, slot_val in enumerate(mold_slots):
+        l_bit = state_bits[left_ptr]
+        r_bit = state_bits[right_ptr]
+
+        left_is_odd = (left_ptr % 2 == 1)
+        right_is_right = (r_bit == 1)
+
+        # Opposing parity routing rules
+        if left_is_odd:
+            even_dir = "RIGHT"
+            left_ptr = (left_ptr + stride_rate) % len(state_bits)
+        else:
+            even_dir = "HOLD"
+
+        if right_is_right:
+            left_dir = "LEFT"
+            right_ptr = (right_ptr - stride_rate) % len(state_bits)
+        else:
+            left_dir = "RIGHT"
+            right_ptr = (right_ptr + stride_rate) % len(state_bits)
+
+        # Collision detection & passthrough transencoder + 1.5x previous command echo
+        collision = (left_ptr == right_ptr) or ((l_bit ^ r_bit) == 1 and (slot_val % 2 == 0))
+        if collision:
+            collisions += 1
+            # Transencode bit at active pointer & apply half-step echo
+            echo_idx = (left_ptr + (stride_rate // 2)) % len(state_bits)
+            state_bits[left_ptr] ^= 1
+            state_bits[echo_idx] ^= r_bit
+
+        transitions.append({
+            "mold_index": step_idx,
+            "mold_digit": slot_val,
+            "even_route": even_dir,
+            "left_route": left_dir,
+            "collision_triggered": collision,
+        })
+
+    transencoded_bits = "".join(str(b) for b in state_bits)
+    return {
+        "mold_slots_count": n_slots,
+        "collisions_count": collisions,
+        "transencoded_bits_80": transencoded_bits,
+        "transitions": transitions,
+    }
+
+# ==============================================================================# STAGE 5: MIDDLE SYMPY SYMBOLIC CORE -> LAMBDIFY & S^1 COMPACTION# ==============================================================================def run_sympy_so2_middle_core(wilson_init: dict, transencoded_bits: str, n_steps: int = 8) -> list:
+    theta = sp.symbols("theta", real=True)
+    J = sp.Matrix([[0, -1], [1, 0]])
+    R_so2 = sp.simplify(sp.exp(theta * J))
+
+    pos_sym = R_so2 * sp.Matrix([1, 0])
+    vel_sym = sp.diff(pos_sym, theta)
+
+    f_pos = sp.lambdify(theta, pos_sym, "numpy")
+    f_vel = sp.lambdify(theta, vel_sym, "numpy")
+
+    t_grid = np.linspace(0.0, 2.0 * np.pi, n_steps, endpoint=False)
+    phi_0 = wilson_init["holonomy_rad"]
+    phase_bias = (int(transencoded_bits[:16], 2) / 65535.0) * (np.pi / 4.0)
+
+    steps = []
+    for k, tk in enumerate(t_grid):
+        so2_angle = float((tk + phi_0 * (tk / (2.0 * np.pi)) + phase_bias) % (2.0 * np.pi))
+        xy = np.asarray(f_pos(so2_angle), dtype=np.float64).flatten()
+        v_tan = np.asarray(f_vel(so2_angle), dtype=np.float64).flatten()
+
+        steps.append({
+            "step_index": k,
+            "t": round(float(tk), 6),
+            "so2_compacted_angle": round(so2_angle, 6),
+            "s1_projection": [round(float(xy[0]), 6), round(float(xy[1]), 6)],
+            "velocity_vector": [round(float(v_tan[0]), 6), round(float(v_tan[1]), 6)],
+        })
+
+    return steps
+
+# ==============================================================================# STAGE 7: SYMMETRIC 4-BYTE ENDIAN STRIDE ENCASEMENT (DUAL-SIDE CLIP-SAFE)# ==============================================================================def dynamic_stride_encase_and_encode(
+    wilson_init: dict,
+    steps: list,
+    wilson_final: dict,
+    bits_80: str
+) -> tuple[str, int]:
+    """
+    Frames every record with symmetric 4-byte big-endian sentinels on BOTH sides:
+      [LEFT 4B: Magic(2B) | Stride(2B)] + [ZWJ(3B)] + [Payload] + [ZWJ(3B)] + [RIGHT 4B: Stride(2B) | CRC16(2B)]
+    Ensures left-side or right-side clipping cannot corrupt unclipped interior frames.
+    """
+    b80_hi = int(bits_80[:40], 2)
+    b80_lo = int(bits_80[40:], 2)
+
+    records = [
+        (0x0001, wilson_init["holonomy_rad"], wilson_init["wilson_trace"], float(b80_hi >> 20), float(b80_lo >> 20), 0.0)
+    ]
+    for s in steps:
+        records.append((
+            0x0100 + s["step_index"],
+            s["so2_compacted_angle"],
+            s["s1_projection"][0],
+            s["s1_projection"][1],
+            s["velocity_vector"][0],
+            s["velocity_vector"][1],
+        ))
+    records.append(
+        (0xFFFF, wilson_final["holonomy_rad"], wilson_final["wilson_trace"], float(b80_hi & 0xFFFFF), float(b80_lo & 0xFFFFF), 0.0)
+    )
+
+    stream = bytearray()
+    total_stride = 0
+
+    for rec in records:
+        core_bytes = struct.pack(">H5f", *rec)           # 22 bytes big-endian
+        inner_block = ZWJ_UTF8 + core_bytes + ZWJ_UTF8   # 28 bytes
+        crc16 = zlib.crc32(inner_block) & 0xFFFF
+
+        total_stride = 4 + len(inner_block) + 4          # 36 bytes per frame
+        left_guard_4b = struct.pack(">HH", FRAME_MAGIC, total_stride)
+        right_guard_4b = struct.pack(">HH", total_stride, crc16)
+
+        stream.extend(left_guard_4b + inner_block + right_guard_4b)
+
+    rem = len(stream) % 3
+    if rem:
+        stream.extend(b"\x00" * (3 - rem))
+
+    return base64.urlsafe_b64encode(bytes(stream)).decode("ascii"), total_stride
+
+def recover_from_clipped_b64(clipped_b64: str) -> list:
+    """
+    Realigns Base64 quantum shifts (0..3) caused by left-side clipping and extracts
+    all intact interior frames matching symmetric 4-byte stride + CRC16 + ZWJ guards.
+    """
+    clean = "".join(clipped_b64.split())
+    best_records = []
+
+    for shift in range(4):
+        shifted = clean[shift:]
+        trimmed = shifted[: len(shifted) - (len(shifted) % 4)]
+        if not trimmed:
+            continue
+        try:
+            raw = base64.urlsafe_b64decode(trimmed)
+        except Exception:
+            continue
+
+        found = []
+        idx = 0
+        limit = len(raw) - 8
+        while idx <= limit:
+            magic, stride = struct.unpack(">HH", raw[idx : idx + 4])
+            if magic == FRAME_MAGIC and 12 <= stride <= 256 and (idx + stride) <= len(raw):
+                frame = raw[idx : idx + stride]
+                inner = frame[4:-4]
+                tail_stride, tail_crc = struct.unpack(">HH", frame[-4:])
+                calc_crc = zlib.crc32(inner) & 0xFFFF
+
+                if (
+                    tail_stride == stride
+                    and tail_crc == calc_crc
+                    and inner.startswith(ZWJ_UTF8)
+                    and inner.endswith(ZWJ_UTF8)
+                ):
+                    core = inner[len(ZWJ_UTF8) : -len(ZWJ_UTF8)]
+                    unpacked = struct.unpack(">H5f", core)
+                    found.append({
+                        "tag": hex(unpacked[0]),
+                        "primary_val": round(unpacked[1], 6),
+                        "coord_x": round(unpacked[2], 6),
+                        "coord_y": round(unpacked[3], 6),
+                    })
+                    idx += stride
+                    continue
+            idx += 1
+
+        if len(found) > len(best_records):
+            best_records = found
+
+    return best_records
+
+# ==============================================================================# STAGE 8: SECOND-PASS DYNAMIC LATEX / TIKZ-PGFPLOTS GENERATOR# ==============================================================================def emit_dynamic_latex(steps: list, wilson_init: dict, wilson_final: dict, digits_39: str, stride_bytes: int) -> str:
+    coord_lines = "\n      ".join(
+        f"({s['s1_projection'][0]}, {s['s1_projection'][1]}, 0) % step {s['step_index']} | stride={stride_bytes}B"
+        for s in steps
+    )
+    return rf"""\documentclass[tikz,border=4pt]{{standalone}}
+\usepackage{{pgfplots}}
+\pgfplotsset{{compat=1.18}}
+
+\begin{{document}}
+\begin{{tikzpicture}}
+  \begin{{axis}}[
+    view={{115}}{{28}},
+    axis lines=none,
+    xmin=-1.25, xmax=1.25, ymin=-1.25, ymax=1.25, zmin=-1.25, zmax=1.25,
+    width=11cm, height=11cm,
+    title={{\small $\mathcal{{W}}(C)$ Bookended Pipeline | 39-Digit Frame: \texttt{{{digits_39[:13]}...}} | Stride={stride_bytes}B}}
+  ]
+    \addplot3[surf, opacity=0.12, samples=20, domain=0:360, y domain=0:180, shader=interp]
+      ({{sin(y)*cos(x)}}, {{sin(y)*sin(x)}}, {{cos(y)}});
+    \addplot3[only marks, mark=*, mark size=2.2pt, red] coordinates {{
+      {coord_lines}
+    }};
+    \addplot3[dashed, black!75, domain=0:360, samples=64] ({{cos(x)}}, {{sin(x)}}, {{0}});
+  \end{{axis}}
+\end{{tikzpicture}}
+\end{{document}}"""
+
+# ==============================================================================# END-TO-END EXECUTION# ==============================================================================if __name__ == "__main__":
+    # Sample input containing glyphs, ZWJ markers (\u200d), and symbols
+    sample_payload = "ζ-phase\u200dφ-holonomy\u200dπ-manifold-3141.000"
+
+    # 1. Initial Abelian Wilson Loop Bookend
+    w_init = compute_abelian_wilson_loop()
+
+    # 2. NFKD Sanitization & 80-Bit / 39-Digit Extraction
+    sanitized = nfkd_sanitize_and_extract_bits(sample_payload)
+
+    # 3. 2048-Word Dictionary Matching & Barrel-Rivet Straddle Rotation
+    vocab = build_2048_vocabulary()
+    dict_stage = bip39_dictionary_barrel_straddle(
+        sanitized["bits_80"], vocab_2048=vocab, suffix_filter="", rivet_step=5
+    )
+
+    # 4. 26-Digit Mold Routing & Left/Right Even-Odd Collision Transencoder
+    transencoded = apply_mold_parity_transencoder(dict_stage["barrel_rotated_bits"])
+
+    # 5. SymPy Symbolic so(2) -> S^1 Core
+    sympy_steps = run_sympy_so2_middle_core(w_init, transencoded["transencoded_bits_80"], n_steps=8)
+
+    # 6. Terminal Abelian Wilson Loop Closure
+    w_final = compute_abelian_wilson_loop()
+
+    # 7. Symmetric 4-Byte Endian Stride Encasement & Dual-Side Clipping Verification
+    b64_stream, stride = dynamic_stride_encase_and_encode(
+        w_init, sympy_steps, w_final, transencoded["transencoded_bits_80"]
+    )
+    clipped_test = b64_stream[17:-19]
+    recovered_frames = recover_from_clipped_b64(clipped_test)
+
+    # 8. Second-Pass Dynamic LaTeX Generation
+    latex_doc = emit_dynamic_latex(sympy_steps, w_init, w_final, sanitized["digits_39"], stride)
+
+    print("Sanitized Clean Text:", sanitized["clean_text"])
+    print("80-Bit Register (len):", len(sanitized["bits_80"]), "bits")
+    print("39-Digit Encoded Frame:", sanitized["digits_39"], f"(len={len(sanitized['digits_39'])})")
+    print("2048-Dict Straddle Matches:", len(dict_stage["all_fit_candidates"]), "windows")
+    print("Mold Collisions Transencoded:", transencoded["collisions_count"])
+    print("Symmetric Frame Stride:", stride, "bytes")
+    print("Recovered Interior Frames After Dual Clipping:", len(recovered_frames))
+    print("First Recovered Frame:", recovered_frames[0])
+
+

@@ -77,50 +77,46 @@ export function MiningRechartsWidget() {
   const [data, setData] = useState<HashRateSample[]>([]);
 
   useEffect(() => {
-    const initial: HashRateSample[] = [];
-    const now = Date.now();
-    for (let i = 59; i >= 0; i--) {
-      const ts = now - i * 60000;
-      const d = new Date(ts);
-      const timeLabel = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
-      const baseRate = 2097152 + Math.sin(i * 0.2) * 280000 + Math.random() * 90000;
-      initial.push({ timeLabel, hashRate: Math.round(baseRate), timestamp: ts });
-    }
-    setData(initial);
+    const syncHeaderLabel = (count: number, verified: boolean) => {
+      const lbl = document.getElementById('recharts-telemetry');
+      if (lbl) {
+        lbl.textContent = count === 0
+          ? 'IDLE · AWAITING LIVE SHARE'
+          : verified
+            ? `LIVE TELEMETRY · ${count} SAMPLE(S) · SERVER VERIFIED`
+            : `LOCAL WORKER TELEMETRY · ${count} SAMPLE(S) (UNVERIFIED)`;
+      }
+    };
+    syncHeaderLabel(0, false);
 
     const handleShare = (ev: Event) => {
-      const custom = ev as CustomEvent<{ hashRate?: number }>;
+      const custom = ev as CustomEvent<{ hashRate?: number; verifiedByServer?: boolean }>;
       const rawHr = custom.detail?.hashRate;
-      const hr = typeof rawHr === 'number' && rawHr > 0 ? rawHr : 2097152 + Math.random() * 250000;
+      if (typeof rawHr !== 'number' || !Number.isFinite(rawHr) || rawHr <= 0) return;
+      const nowDt = new Date();
+      const timeLabel = `${nowDt.getHours().toString().padStart(2, '0')}:${nowDt.getMinutes().toString().padStart(2, '0')}:${nowDt.getSeconds().toString().padStart(2, '0')}`;
       setData((prev) => {
         const next = [...prev];
         if (next.length >= 60) next.shift();
-        const nowDt = new Date();
-        const timeLabel = `${nowDt.getHours().toString().padStart(2, '0')}:${nowDt.getMinutes().toString().padStart(2, '0')}`;
-        next.push({ timeLabel, hashRate: Math.round(hr), timestamp: Date.now() });
+        next.push({ timeLabel, hashRate: Math.round(rawHr), timestamp: Date.now() });
+        syncHeaderLabel(next.length, Boolean(custom.detail?.verifiedByServer));
         return next;
       });
     };
 
     window.addEventListener('gaia-share-submitted', handleShare);
-    const interval = window.setInterval(() => {
-      setData((prev) => {
-        if (prev.length === 0) return prev;
-        const lastRate = prev[prev.length - 1].hashRate || 2097152;
-        const nextRate = Math.max(512000, Math.round(lastRate * 0.85 + (2097152 + Math.random() * 220000) * 0.15));
-        const next = [...prev.slice(1)];
-        const nowDt = new Date();
-        const timeLabel = `${nowDt.getHours().toString().padStart(2, '0')}:${nowDt.getMinutes().toString().padStart(2, '0')}`;
-        next.push({ timeLabel, hashRate: nextRate, timestamp: Date.now() });
-        return next;
-      });
-    }, 10000);
-
     return () => {
       window.removeEventListener('gaia-share-submitted', handleShare);
-      clearInterval(interval);
     };
   }, []);
+
+  if (data.length === 0) {
+    return (
+      <div className="w-full h-32 flex items-center justify-center text-[9px] text-slate-400 text-center px-3">
+        Awaiting real worker PoW share telemetry (synthetic chart baseline removed).
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-32">
@@ -132,8 +128,8 @@ export function MiningRechartsWidget() {
               <stop offset="95%" stopColor="#38bdf8" stopOpacity={0.05} />
             </linearGradient>
           </defs>
-          <XAxis dataKey="timeLabel" stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} interval={14} />
-          <YAxis stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} tickFormatter={(v) => `${(Number(v) / 1000000).toFixed(1)}M`} />
+          <XAxis dataKey="timeLabel" stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} interval="preserveStartEnd" />
+          <YAxis stroke="#64748b" tick={{ fontSize: 8, fill: '#94a3b8' }} tickFormatter={(v) => `${(Number(v) / 1000000).toFixed(2)}M`} />
           <Tooltip contentStyle={{ backgroundColor: '#020617', borderColor: '#38bdf8', borderRadius: '6px', fontSize: '10px', color: '#e2e8f0' }} />
           <Area type="monotone" dataKey="hashRate" stroke="#38bdf8" strokeWidth={1.5} fillOpacity={1} fill="url(#hashRateGrad)" />
         </AreaChart>
@@ -143,23 +139,15 @@ export function MiningRechartsWidget() {
 }
 
 export function StakeRewardLineChartWidget() {
-  const [data, setData] = useState<RewardSample[]>(() => {
-    const points: RewardSample[] = [];
-    let cum = 0.12;
-    for (let b = 0; b <= 184; b += 8) {
-      cum += 0.032 + (b % 16 === 0 ? 0.025 : 0.01);
-      points.push({ blockNum: 12032 + b, reward: Number(cum.toFixed(4)) });
-    }
-    return points;
-  });
-  const [currentReward, setCurrentReward] = useState<number>(1.045);
-  const [totalStaked, setTotalStaked] = useState<number>(1792.5);
-  const [hasSurpassed1Tau, setHasSurpassed1Tau] = useState<boolean>(true);
+  const [data, setData] = useState<RewardSample[]>([]);
+  const [currentReward, setCurrentReward] = useState<number>(0);
+  const [totalStaked, setTotalStaked] = useState<number>(0);
+  const [hasSurpassed1Tau, setHasSurpassed1Tau] = useState<boolean>(false);
   const [autoStakedLogged, setAutoStakedLogged] = useState<boolean>(false);
   const [autoExportedLogged, setAutoExportedLogged] = useState<boolean>(false);
 
   const exportedAtHalfRef = useRef<boolean>(false);
-  const totalStakedRef = useRef<number>(1792.5);
+  const totalStakedRef = useRef<number>(0);
   totalStakedRef.current = totalStaked;
 
   useEffect(() => {
@@ -178,7 +166,7 @@ export function StakeRewardLineChartWidget() {
       if (displayReward >= 0.5 && !exportedAtHalfRef.current) {
         exportedAtHalfRef.current = true;
         setAutoExportedLogged(true);
-        saveReceiptToIndexedDB(displayReward, nextStaked, `WINDOW-#${detail.windowNumber || 48}`);
+        saveReceiptToIndexedDB(displayReward, nextStaked, `WINDOW-#${detail.windowNumber || 1}`);
       }
 
       if (displayReward >= 1.0) {
@@ -199,7 +187,7 @@ export function StakeRewardLineChartWidget() {
 
       setCurrentReward(displayReward);
       setData((prev) => {
-        const lastBlock = prev.length > 0 ? prev[prev.length - 1].blockNum : 12216;
+        const lastBlock = prev.length > 0 ? prev[prev.length - 1].blockNum : 0;
         const nextBlock = typeof detail.blockNum === 'number' && detail.blockNum > lastBlock
           ? detail.blockNum
           : lastBlock + 1;
@@ -228,11 +216,19 @@ export function StakeRewardLineChartWidget() {
     if (exportLogEl) exportLogEl.classList.toggle('hidden', !autoExportedLogged);
   }, [hasSurpassed1Tau, currentReward, totalStaked, autoStakedLogged, autoExportedLogged]);
 
+  if (data.length === 0) {
+    return (
+      <div className="w-full h-28 flex items-center justify-center text-[9px] text-slate-400 text-center px-3">
+        Awaiting real mined/staked block accumulation events (0.0000 τ live baseline).
+      </div>
+    );
+  }
+
   return (
     <div className="w-full h-28">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-          <XAxis dataKey="blockNum" stroke="#64748b" tick={{ fontSize: 7.5, fill: '#94a3b8' }} interval={7} />
+          <XAxis dataKey="blockNum" stroke="#64748b" tick={{ fontSize: 7.5, fill: '#94a3b8' }} interval="preserveStartEnd" />
           <YAxis stroke="#64748b" tick={{ fontSize: 7.5, fill: '#94a3b8' }} />
           <Tooltip contentStyle={{ backgroundColor: '#020617', borderColor: '#f59e0b', borderRadius: '6px', fontSize: '9.5px', color: '#e2e8f0' }} />
           <Line type="monotone" dataKey="reward" stroke="#f59e0b" strokeWidth={1.5} dot={false} />
@@ -248,9 +244,9 @@ export function StakeSourceBreakdownWidget() {
     pool: number;
     vdisk: number;
   }>({
-    primary: 0.62,
-    pool: 0.24,
-    vdisk: 0.14,
+    primary: 0,
+    pool: 0,
+    vdisk: 0,
   });
 
   useEffect(() => {

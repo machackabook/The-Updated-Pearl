@@ -1,0 +1,1135 @@
+# Entropy-Aware Bitcoin Nonce Provenance Resolver with GAIA_VERIFY (v3.0.0)
+
+#!/usr/bin/env python3"""
+AE.THERMODYNAMIC.INFORMATIONAL.NONCE_RESOLVER + GAIA_VERIFY
+Version: 3.0.0
+
+Purpose:
+  Recover nonce provenance and full header structure from mining receipts.
+  Measure Shannon entropy, per-bit bias, and lane stride progression by work identity.
+  Verify candidate headers using Bitcoin SHA256d and compact target rules.
+  Verify 5-seed XOR neighborhood expansion, BLAKE2b-256 hash chaining, and
+  domain-separated Merkle roots via GAIA_VERIFY provenance attestations.
+
+Input:
+  JSONL, one receipt per line (via --receipts file, '-' for stdin, or built-in
+  sample receipts when invoked without command-line arguments).
+
+Supported receipt fields:
+  header_hex        Full 80-byte header, hexadecimal
+  prefix76_hex      First 76 bytes, hexadecimal
+  nonce             Optional uint32 nonce
+  header_hash       Optional expected displayed block hash (64-char hex)
+  work_id           Optional expected SHA256(prefix76) (64-char hex)
+  attempt_seq       Optional integer sequential attempt number
+  lane              Optional lane identifier (string or integer)
+  stride            Optional positive integer lane stride
+  worker            Optional worker/rig identifier (string)
+  timestamp_ms      Optional integer receipt timestamp in milliseconds
+  gaia_attestation  Optional GAIA_VERIFY bundle:
+                    {
+                      "configuration": {"bit_width": w, "domain_tag": "..."},
+                      "seeds": [s0, s1, s2, s3, s4],
+                      "records": [...],
+                      "expected_root": "<64-char blake2b-256 hex>"
+                    }
+
+No SHA256 inversion is claimed."""
+import argparseimport hashlibimport ioimport jsonimport mathimport structimport sysfrom collections import Counter, defaultdictfrom datetime import datetime, timezonefrom pathlib import Pathfrom typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+UINT32_MAX = 0xFFFFFFFFUINT32_SPACE = 1 << 32GAIA_REQUIRED_SEED_COUNT = 5GAIA_MAX_BIT_WIDTH = 64
+
+# ---------------------------------------------------------------------------# 1. GAIA_VERIFY Engine (5-Seed XOR Expansion, BLAKE2b-256 Chain & Merkle Root)# ---------------------------------------------------------------------------
+def canonical_json_bytes(obj: Any) -> bytes:
+    """Serialize an object to deterministic, whitespace-free UTF-8 JSON bytes."""
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+def validate_gaia_configuration(configuration: Any) -> Tuple[int, str]:
+    """
+    Validate GAIA configuration dictionary.
+    Requires:
+      - 'bit_width' (w): strict integer in [1, GAIA_MAX_BIT_WIDTH]
+      - optional 'domain_tag': non-empty string (defaults to 'GAIA_NONCE_PROVENANCE_V1')
+    """
+    if not isinstance(configuration, dict):
+        raise ValueError("GAIA configuration must be a JSON object")
+
+    allowed_keys = {"bit_width", "domain_tag"}
+    unknown_keys = set(configuration.keys()) - allowed_keys
+    if unknown_keys:
+        raise ValueError(f"Unknown GAIA configuration keys: {sorted(unknown_keys)}")
+
+    if "bit_width" not in configuration:
+        raise ValueError("GAIA configuration missing required 'bit_width'")
+
+    raw_w = configuration["bit_width"]
+    if isinstance(raw_w, bool) or not isinstance(raw_w, int):
+        raise ValueError("GAIA configuration 'bit_width' must be an integer")
+    if not (1 <= raw_w <= GAIA_MAX_BIT_WIDTH):
+        raise ValueError(f"GAIA configuration 'bit_width' must be in [1, {GAIA_MAX_BIT_WIDTH}]")
+
+    domain_tag = configuration.get("domain_tag", "GAIA_NONCE_PROVENANCE_V1")
+    if not isinstance(domain_tag, str) or not domain_tag.strip():
+        raise ValueError("GAIA configuration 'domain_tag' must be a non-empty string")
+
+    return raw_w, domain_tag.strip()
+
+def validate_gaia_seeds(seeds: Any, bit_width: int) -> List[int]:
+    """
+    Require exact cardinality (5 independent seeds), strict integer type,
+    [0, 2^w - 1] range compliance, and pairwise uniqueness.
+    """
+    if not isinstance(seeds, (list, tuple)):
+        raise ValueError("GAIA seeds must be a list of integers")
+
+    if len(seeds) != GAIA_REQUIRED_SEED_COUNT:
+        raise ValueError(
+            f"GAIA requires exactly {GAIA_REQUIRED_SEED_COUNT} independent seeds, got {len(seeds)}"
+        )
+
+    max_val = (1 << bit_width) - 1
+    validated: List[int] = []
+
+    for idx, seed in enumerate(seeds):
+        if isinstance(seed, bool) or not isinstance(seed, int):
+            raise ValueError(f"GAIA seed[{idx}] must be an integer")
+        if not (0 <= seed <= max_val):
+            raise ValueError(
+                f"GAIA seed[{idx}]={seed} exceeds bit_width={bit_width} range [0, {max_val}]"
+            )
+        validated.append(seed)
+
+    if len(set(validated)) != GAIA_REQUIRED_SEED_COUNT:
+        raise ValueError("GAIA seeds must be pairwise unique (5 independent seeds required)")
+
+    return validated
+
+def build_gaia_canonical_records(seeds: Sequence[int], bit_width: int) -> List[Dict[str, Any]]:
+    """
+    Construct the deterministic canonical record sequence across all 5 seeds:
+      For each seed S[i]:
+        1. original_seed_commitment(S[i])
+        2. forward_record(F[j], j) for j = 0 .. w-1 where F[j] = S[i] ^ (1 << j)
+        3. reverse_record(R[j], j) for j = w-1 .. 0 where R[j] = S[i] ^ (1 << j)
+        4. cross_record(j, k, actual, expected) for j = 0 .. w-1, k = 0 .. w-1
+        5. involution verification: F[j] ^ (1 << j) == S[i] and R[j] ^ (1 << j) == S[i]
+    Produces exactly 5 * (w + 1)^2 canonical records.
+    """
+    expected_records: List[Dict[str, Any]] = []
+
+    for seed_idx, seed_val in enumerate(seeds):
+        expected_records.append({
+            "type": "SEED_COMMITMENT",
+            "seed_index": seed_idx,
+            "value": seed_val,
+        })
+
+        forward: List[int] = []
+        for j in range(bit_width):
+            fj = seed_val ^ (1 << j)
+            forward.append(fj)
+            expected_records.append({
+                "type": "FORWARD",
+                "seed_index": seed_idx,
+                "bit_j": j,
+                "value": fj,
+            })
+
+        reverse_by_bit: Dict[int, int] = {}
+        for j in range(bit_width - 1, -1, -1):
+            rj = seed_val ^ (1 << j)
+            reverse_by_bit[j] = rj
+            expected_records.append({
+                "type": "REVERSE",
+                "seed_index": seed_idx,
+                "bit_j": j,
+                "value": rj,
+            })
+
+        for j in range(bit_width):
+            for k in range(bit_width):
+                actual = forward[j] ^ (1 << k)
+                expected = seed_val ^ (1 << j) ^ (1 << k)
+                if actual != expected:
+                    raise ValueError(
+                        f"GAIA XOR associativity failure at seed[{seed_idx}], j={j}, k={k}"
+                    )
+                expected_records.append({
+                    "type": "CROSS",
+                    "seed_index": seed_idx,
+                    "bit_j": j,
+                    "bit_k": k,
+                    "actual": actual,
+                    "expected": expected,
+                })
+
+        for j in range(bit_width):
+            if (forward[j] ^ (1 << j)) != seed_val:
+                raise ValueError(f"GAIA forward involution check failed at seed[{seed_idx}], j={j}")
+            if (reverse_by_bit[j] ^ (1 << j)) != seed_val:
+                raise ValueError(f"GAIA reverse involution check failed at seed[{seed_idx}], j={j}")
+
+    return expected_records
+
+def build_blake2b_256_chain(
+    records: Sequence[Dict[str, Any]],
+    domain_tag: str,
+    bit_width: int,
+) -> List[bytes]:
+    """
+    Build a sequential BLAKE2b-256 hash chain over canonical records, anchored
+    to the domain tag and bit width.
+    """
+    if not records:
+        raise ValueError("Cannot build BLAKE2b-256 chain from empty records")
+
+    init_payload = canonical_json_bytes({"domain_tag": domain_tag, "bit_width": bit_width})
+    prev_digest = hashlib.blake2b(
+        b"GAIA_CHAIN_INIT:" + init_payload,
+        digest_size=32,
+    ).digest()
+
+    chain: List[bytes] = []
+    for index, record in enumerate(records):
+        step_material = (
+            b"GAIA_CHAIN_STEP:"
+            + index.to_bytes(8, "big")
+            + prev_digest
+            + canonical_json_bytes(record)
+        )
+        curr_digest = hashlib.blake2b(step_material, digest_size=32).digest()
+        chain.append(curr_digest)
+        prev_digest = curr_digest
+
+    return chain
+
+def build_domain_separated_merkle_root(chain: Sequence[bytes]) -> str:
+    """
+    Compute a domain-separated BLAKE2b-256 Merkle root from chain digests:
+      - Leaf hash:     BLAKE2b-256(0x00 || leaf_digest)
+      - Internal hash: BLAKE2b-256(0x01 || left_node || right_node)
+      - Odd trailing nodes are promoted unchanged to the next level.
+    """
+    if not chain:
+        raise ValueError("Cannot compute Merkle root of an empty chain")
+
+    level: List[bytes] = [
+        hashlib.blake2b(b"\x00" + digest, digest_size=32).digest()
+        for digest in chain
+    ]
+
+    while len(level) > 1:
+        next_level: List[bytes] = []
+        for idx in range(0, len(level), 2):
+            if idx + 1 < len(level):
+                combined = b"\x01" + level[idx] + level[idx + 1]
+                parent = hashlib.blake2b(combined, digest_size=32).digest()
+                next_level.append(parent)
+            else:
+                next_level.append(level[idx])
+        level = next_level
+
+    return level[0].hex()
+
+def generate_gaia_attestation(
+    seeds: Sequence[int],
+    bit_width: int = 8,
+    domain_tag: str = "GAIA_NONCE_PROVENANCE_V1",
+) -> Dict[str, Any]:
+    """Generate a valid GAIA_VERIFY attestation bundle for 5 independent seeds."""
+    configuration = {"bit_width": bit_width, "domain_tag": domain_tag}
+    w, normalized_tag = validate_gaia_configuration(configuration)
+    validated_seeds = validate_gaia_seeds(seeds, w)
+    records = build_gaia_canonical_records(validated_seeds, w)
+    chain = build_blake2b_256_chain(records, normalized_tag, w)
+    root = build_domain_separated_merkle_root(chain)
+    return {
+        "configuration": configuration,
+        "seeds": validated_seeds,
+        "records": records,
+        "expected_root": root,
+    }
+
+def gaia_verify(
+    configuration: Any,
+    seeds: Any,
+    records: Any,
+    expected_root: Any,
+) -> Dict[str, Any]:
+    """
+    Execute the GAIA_VERIFY protocol:
+      1. Validate configuration and require 5 unique seeds within [0, 2^w - 1].
+      2. Expand canonical commitment, forward, reverse, and cross records
+         and assert involution invariants.
+      3. Enforce canonical_records == supplied_records.
+      4. Build BLAKE2b-256 hash chain and domain-separated Merkle root.
+      5. Enforce computed_root == expected_root.
+    Returns structured ACCEPT / REJECT report.
+    """
+    try:
+        bit_width, domain_tag = validate_gaia_configuration(configuration)
+        validated_seeds = validate_gaia_seeds(seeds, bit_width)
+
+        if not isinstance(records, list):
+            raise ValueError("Supplied GAIA records must be a list")
+
+        if not isinstance(expected_root, str) or len(expected_root.strip()) != 64:
+            raise ValueError("GAIA expected_root must be a 64-character hex string")
+        normalized_expected_root = bytes.fromhex(expected_root.strip()).hex()
+
+        canonical_records = build_gaia_canonical_records(validated_seeds, bit_width)
+        expected_count = GAIA_REQUIRED_SEED_COUNT * ((bit_width + 1) ** 2)
+
+        if len(records) != expected_count or canonical_records != records:
+            raise ValueError(
+                f"Canonical records mismatch (expected {expected_count} canonical records)"
+            )
+
+        chain = build_blake2b_256_chain(records, domain_tag, bit_width)
+        computed_root = build_domain_separated_merkle_root(chain)
+
+        if computed_root != normalized_expected_root:
+            raise ValueError(
+                f"Merkle root mismatch: computed {computed_root} != expected {normalized_expected_root}"
+            )
+
+        return {
+            "status": "ACCEPT",
+            "domain_tag": domain_tag,
+            "bit_width": bit_width,
+            "seed_count": len(validated_seeds),
+            "seeds": validated_seeds,
+            "verified_record_count": len(records),
+            "chain_tip_blake2b_256": chain[-1].hex(),
+            "merkle_root": computed_root,
+        }
+
+    except Exception as exc:
+        return {
+            "status": "REJECT",
+            "reason": str(exc),
+        }
+
+# ---------------------------------------------------------------------------# 2. Built-in Sample Receipts + Valid GAIA Attestation Fixture# ---------------------------------------------------------------------------
+SAMPLE_GAIA_BUNDLE = generate_gaia_attestation(
+    seeds=[0x15, 0x2A, 0x3C, 0x55, 0xA9],
+    bit_width=8,
+    domain_tag="AE_BITCOIN_NONCE_PROVENANCE_V3",
+)
+SAMPLE_RECEIPTS_JSONL = "\n".join([
+    json.dumps({
+        "header_hex": (
+            "01000000"
+            "0000000000000000000000000000000000000000000000000000000000000000"
+            "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+            "29ab5f49"
+            "ffff001d"
+            "1dac2b7c"
+        ),
+        "header_hash": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+        "attempt_seq": 3,
+        "lane": "lane_0",
+        "stride": 4,
+        "worker": "rig_alpha",
+        "gaia_attestation": SAMPLE_GAIA_BUNDLE,
+    }),
+    json.dumps({
+        "prefix76_hex": (
+            "01000000"
+            "0000000000000000000000000000000000000000000000000000000000000000"
+            "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+            "29ab5f49"
+            "ffff001d"
+        ),
+        "nonce": 2083236885,
+        "attempt_seq": 1,
+        "lane": "lane_0",
+        "stride": 4,
+        "worker": "rig_alpha",
+    }),
+    json.dumps({
+        "prefix76_hex": (
+            "01000000"
+            "0000000000000000000000000000000000000000000000000000000000000000"
+            "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+            "29ab5f49"
+            "ffff001d"
+        ),
+        "nonce": 2083236889,
+        "attempt_seq": 2,
+        "lane": "lane_0",
+        "stride": 4,
+        "worker": "rig_alpha",
+    }),
+    json.dumps({
+        "prefix76_hex": (
+            "01000000"
+            "0000000000000000000000000000000000000000000000000000000000000000"
+            "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+            "29ab5f49"
+            "ffff001d"
+        ),
+        "nonce": 2083236886,
+        "attempt_seq": 1,
+        "lane": "lane_1",
+        "stride": 4,
+        "worker": "rig_alpha",
+    }),
+    json.dumps({
+        "prefix76_hex": (
+            "01000000"
+            "0000000000000000000000000000000000000000000000000000000000000000"
+            "3ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a"
+            "29ab5f49"
+            "ffff001d"
+        ),
+        "nonce": 2083236890,
+        "attempt_seq": 2,
+        "lane": "lane_1",
+        "stride": 4,
+        "worker": "rig_alpha",
+    }),
+])
+
+# ---------------------------------------------------------------------------# 3. Bitcoin SHA256d, Midstate, Compact Target & Entropy Primitives# ---------------------------------------------------------------------------
+def sha256d(data: bytes) -> bytes:
+    """Compute double SHA-256 digest as used in Bitcoin block headers."""
+    return hashlib.sha256(hashlib.sha256(data).digest()).digest()
+
+def sha256_midstate_hex(chunk64: bytes) -> str:
+    """
+    Compute the 256-bit SHA-256 internal state after compressing the first
+    64-byte block of an 80-byte Bitcoin header (standard ASIC midstate).
+    """
+    if len(chunk64) != 64:
+        raise ValueError("SHA-256 midstate requires exactly 64 bytes")
+
+    k = (
+        0x428A2F98, 0x71374491, 0xB5C0FBCF, 0xE9B5DBA5,
+        0x3956C25B, 0x59F111F1, 0x923F82A4, 0xAB1C5ED5,
+        0xD807AA98, 0x12835B01, 0x243185BE, 0x550C7DC3,
+        0x72BE5D74, 0x80DEB1FE, 0x9BDC06A7, 0xC19BF174,
+        0xE49B69C1, 0xEFBE4786, 0x0FC19DC6, 0x240CA1CC,
+        0x2DE92C6F, 0x4A7484AA, 0x5CB0A9DC, 0x76F988DA,
+        0x983E5152, 0xA831C66D, 0xB00327C8, 0xBF597FC7,
+        0xC6E00BF3, 0xD5A79147, 0x06CA6351, 0x14292967,
+        0x27B70A85, 0x2E1B2138, 0x4D2C6DFC, 0x53380D13,
+        0x650A7354, 0x766A0ABB, 0x81C2C92E, 0x92722C85,
+        0xA2BFE8A1, 0xA81A664B, 0xC24B8B70, 0xC76C51A3,
+        0xD192E819, 0xD6990624, 0xF40E3585, 0x106AA070,
+        0x19A4C116, 0x1E376C08, 0x2748774C, 0x34B0BCB5,
+        0x391C0CB3, 0x4ED8AA4A, 0x5B9CCA4F, 0x682E6FF3,
+        0x748F82EE, 0x78A5636F, 0x84C87814, 0x8CC70208,
+        0x90BEFFFA, 0xA4506CEB, 0xBEF9A3F7, 0xC67178F2,
+    )
+
+    def rotr(x: int, n: int) -> int:
+        return ((x >> n) | (x << (32 - n))) & UINT32_MAX
+
+    w = list(struct.unpack(">16I", chunk64))
+    for i in range(16, 64):
+        s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >> 3)
+        s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >> 10)
+        w.append((w[i - 16] + s0 + w[i - 7] + s1) & UINT32_MAX)
+
+    a, b, c, d, e, f, g, h = (
+        0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A,
+        0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19,
+    )
+
+    for i in range(64):
+        S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)
+        ch = (e & f) ^ ((~e) & g)
+        temp1 = (h + S1 + ch + k[i] + w[i]) & UINT32_MAX
+        S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)
+        maj = (a & b) ^ (a & c) ^ (b & c)
+        temp2 = (S0 + maj) & UINT32_MAX
+
+        h = g
+        g = f
+        f = e
+        e = (d + temp1) & UINT32_MAX
+        d = c
+        c = b
+        b = a
+        a = (temp1 + temp2) & UINT32_MAX
+
+    state = [
+        (0x6A09E667 + a) & UINT32_MAX,
+        (0xBB67AE85 + b) & UINT32_MAX,
+        (0x3C6EF372 + c) & UINT32_MAX,
+        (0xA54FF53A + d) & UINT32_MAX,
+        (0x510E527F + e) & UINT32_MAX,
+        (0x9B05688C + f) & UINT32_MAX,
+        (0x1F83D9AB + g) & UINT32_MAX,
+        (0x5BE0CD19 + h) & UINT32_MAX,
+    ]
+    return struct.pack(">8I", *state).hex()
+
+def compact_target(nbits: int) -> int:
+    """Decode Bitcoin 32-bit compact difficulty target ('nBits') into a 256-bit integer."""
+    exponent = nbits >> 24
+    mantissa = nbits & 0x007FFFFF
+
+    if mantissa == 0:
+        raise ValueError("Zero compact target")
+
+    if nbits & 0x00800000:
+        raise ValueError("Negative compact target")
+
+    if exponent <= 3:
+        target = mantissa >> (8 * (3 - exponent))
+    else:
+        target = mantissa << (8 * (exponent - 3))
+
+    if target <= 0 or target >= (1 << 256):
+        raise ValueError("Compact target overflows 256-bit range")
+
+    return target
+
+def target_to_difficulty(target: int) -> float:
+    """Calculate Bitcoin pool/network difficulty (bdiff) relative to difficulty-1 target."""
+    diff1_target = 0x00000000FFFF0000000000000000000000000000000000000000000000000000
+    return round(diff1_target / target, 8)
+
+def leading_zero_bits(digest_be: bytes) -> int:
+    """Count leading zero bits in the big-endian displayed block hash."""
+    value = int.from_bytes(digest_be, "big")
+    if value == 0:
+        return 256
+    return 256 - value.bit_length()
+
+def decode_prefix76_metadata(prefix: bytes) -> Dict[str, Any]:
+    """Extract canonical Bitcoin header fields from the 76-byte work prefix."""
+    version = int.from_bytes(prefix[0:4], "little", signed=True)
+    prev_block_hash = prefix[4:36][::-1].hex()
+    merkle_root = prefix[36:68][::-1].hex()
+    ntime = int.from_bytes(prefix[68:72], "little")
+    nbits = int.from_bytes(prefix[72:76], "little")
+    target = compact_target(nbits)
+
+    ntime_iso = datetime.fromtimestamp(ntime, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    return {
+        "version": version,
+        "version_hex": f"0x{int.from_bytes(prefix[0:4], 'little'):08x}",
+        "prev_block_hash": prev_block_hash,
+        "merkle_root": merkle_root,
+        "ntime": ntime,
+        "ntime_utc": ntime_iso,
+        "nbits_hex": f"0x{nbits:08x}",
+        "target_hex": f"{target:064x}",
+        "difficulty": target_to_difficulty(target),
+        "midstate_sha256": sha256_midstate_hex(prefix[:64]),
+        "tail12_hex": prefix[64:76].hex(),
+    }
+
+def entropy_bits(values: List[int]) -> float:
+    """Calculate empirical Shannon entropy in bits over observed values."""
+    if not values:
+        return 0.0
+
+    counts = Counter(values)
+    total = len(values)
+
+    entropy = -sum(
+        (count / total) * math.log2(count / total)
+        for count in counts.values()
+    )
+    return 0.0 if entropy == 0.0 else entropy
+
+def bit_level_diagnostics(nonces: List[int]) -> Dict[str, Any]:
+    """
+    Analyze per-bit entropy and Hamming weight statistics across 32-bit nonces
+    to detect stuck bits, low-bit stride aliasing, or partial-space sweeps.
+    """
+    total = len(nonces)
+    if total == 0:
+        return {
+            "mean_hamming_weight": 0.0,
+            "sum_marginal_bit_entropy": 0.0,
+            "stuck_zero_bits": [],
+            "stuck_one_bits": [],
+            "active_bit_count": 0,
+        }
+
+    ones_per_bit = [0] * 32
+    hamming_sum = 0
+
+    for n in nonces:
+        hamming_sum += n.bit_count()
+        for bit in range(32):
+            if (n >> bit) & 1:
+                ones_per_bit[bit] += 1
+
+    stuck_zero: List[int] = []
+    stuck_one: List[int] = []
+    marginal_entropy_sum = 0.0
+
+    for bit, ones in enumerate(ones_per_bit):
+        if ones == 0:
+            stuck_zero.append(bit)
+        elif ones == total:
+            stuck_one.append(bit)
+        else:
+            p1 = ones / total
+            p0 = 1.0 - p1
+            marginal_entropy_sum += -(p1 * math.log2(p1) + p0 * math.log2(p0))
+
+    return {
+        "mean_hamming_weight": round(hamming_sum / total, 4),
+        "sum_marginal_bit_entropy": round(marginal_entropy_sum, 6),
+        "stuck_zero_bits": stuck_zero,
+        "stuck_one_bits": stuck_one,
+        "active_bit_count": 32 - len(stuck_zero) - len(stuck_one),
+    }
+
+def parse_strict_int(value: Any, field_name: str) -> int:
+    """Parse an integer while rejecting booleans, floats, and non-numeric types."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"Field '{field_name}' must be an integer")
+    return value
+
+def parse_hex_bytes(value: Any, expected_len: int, field_name: str) -> bytes:
+    """Validate and decode a strict-length hexadecimal string into bytes."""
+    if not isinstance(value, str):
+        raise ValueError(f"Field '{field_name}' must be a hex string")
+
+    cleaned = value.strip()
+    if len(cleaned) != expected_len * 2:
+        raise ValueError(
+            f"Field '{field_name}' must be {expected_len} bytes ({expected_len * 2} hex chars)"
+        )
+
+    try:
+        return bytes.fromhex(cleaned)
+    except ValueError as exc:
+        raise ValueError(f"Field '{field_name}' contains invalid hex") from exc
+
+def parse_receipt_lines(stream: Iterable[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Parse JSONL lines from a text stream, separating valid objects from malformed lines."""
+    records: List[Dict[str, Any]] = []
+    malformed: List[Dict[str, Any]] = []
+
+    for line_number, line in enumerate(stream, 1):
+        if not line.strip():
+            continue
+
+        try:
+            record = json.loads(line)
+            if not isinstance(record, dict):
+                raise ValueError("JSONL line must decode to a JSON object")
+            record["_line"] = line_number
+            records.append(record)
+        except (json.JSONDecodeError, ValueError) as exc:
+            malformed.append({
+                "line": line_number,
+                "status": "REJECTED",
+                "reason": f"Invalid JSONL record: {exc}",
+            })
+
+    return records, malformed
+
+def load_receipts(path: Path) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Load JSONL receipts from disk."""
+    with open(path, "r", encoding="utf-8") as stream:
+        return parse_receipt_lines(stream)
+
+def normalize_receipt(record: Dict[str, Any]) -> Dict[str, Any]:
+    """Validate receipt fields, reconstruct header, and verify SHA256d PoW."""
+    header_hex = record.get("header_hex")
+    prefix_hex = record.get("prefix76_hex")
+    raw_nonce = record.get("nonce")
+
+    nonce_value: Optional[int] = None
+    if raw_nonce is not None:
+        nonce_value = parse_strict_int(raw_nonce, "nonce")
+        if not 0 <= nonce_value <= UINT32_MAX:
+            raise ValueError("Nonce outside uint32 range")
+
+    if header_hex is not None:
+        header = parse_hex_bytes(header_hex, 80, "header_hex")
+        prefix = header[:76]
+        nonce = int.from_bytes(header[76:80], "little")
+
+        if nonce_value is not None and nonce_value != nonce:
+            raise ValueError("Recorded nonce disagrees with header")
+
+    elif prefix_hex is not None and nonce_value is not None:
+        prefix = parse_hex_bytes(prefix_hex, 76, "prefix76_hex")
+        nonce = nonce_value
+        header = prefix + nonce.to_bytes(4, "little")
+
+    else:
+        raise ValueError("Need header_hex or prefix76_hex + nonce")
+
+    calculated_work_id = hashlib.sha256(prefix).hexdigest()
+    supplied_work_id = record.get("work_id")
+
+    if supplied_work_id is not None:
+        work_id_bytes = parse_hex_bytes(supplied_work_id, 32, "work_id")
+        if work_id_bytes.hex() != calculated_work_id:
+            raise ValueError("Work identity mismatch")
+
+    digest = sha256d(header)
+    displayed_bytes = digest[::-1]
+    displayed_hash = displayed_bytes.hex()
+
+    expected_hash = record.get("header_hash")
+    if expected_hash is not None:
+        expected_hash_hex = parse_hex_bytes(expected_hash, 32, "header_hash").hex()
+        hash_match = expected_hash_hex == displayed_hash
+    else:
+        hash_match = True
+
+    nbits = int.from_bytes(header[72:76], "little")
+    target = compact_target(nbits)
+    digest_int = int.from_bytes(digest, "little")
+
+    # Bitcoin interprets the SHA256d digest as a little-endian uint256.
+    proof_of_work_valid = digest_int <= target
+    zero_bits = leading_zero_bits(displayed_bytes)
+    achieved_diff = target_to_difficulty(max(digest_int, 1))
+
+    raw_seq = record.get("attempt_seq")
+    attempt_seq = parse_strict_int(raw_seq, "attempt_seq") if raw_seq is not None else None
+
+    raw_stride = record.get("stride")
+    stride = parse_strict_int(raw_stride, "stride") if raw_stride is not None else None
+    if stride is not None and stride <= 0:
+        raise ValueError("Field 'stride' must be a positive integer")
+
+    raw_lane = record.get("lane")
+    if raw_lane is not None:
+        if isinstance(raw_lane, bool) or not isinstance(raw_lane, (str, int)):
+            raise ValueError("Field 'lane' must be a string or integer")
+        lane: Optional[str] = str(raw_lane)
+    else:
+        lane = None
+
+    raw_worker = record.get("worker")
+    if raw_worker is not None:
+        if not isinstance(raw_worker, str) or not raw_worker.strip():
+            raise ValueError("Field 'worker' must be a non-empty string")
+        worker: Optional[str] = raw_worker.strip()
+    else:
+        worker = None
+
+    raw_ts = record.get("timestamp_ms")
+    timestamp_ms = parse_strict_int(raw_ts, "timestamp_ms") if raw_ts is not None else None
+
+    gaia_attestation = record.get("gaia_attestation")
+    if gaia_attestation is not None and not isinstance(gaia_attestation, dict):
+        raise ValueError("Field 'gaia_attestation' must be a JSON object")
+
+    return {
+        "work_id": calculated_work_id,
+        "prefix": prefix,
+        "header": header,
+        "nonce": nonce,
+        "hash": displayed_hash,
+        "hash_match": hash_match,
+        "pow_valid": proof_of_work_valid,
+        "leading_zero_bits": zero_bits,
+        "achieved_difficulty": achieved_diff,
+        "attempt_seq": attempt_seq,
+        "lane": lane,
+        "stride": stride,
+        "worker": worker,
+        "timestamp_ms": timestamp_ms,
+        "gaia_attestation": gaia_attestation,
+        "line": record["_line"],
+    }
+
+def analyze_lane(lane_key: str, lane_entries: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Analyze sequence completeness, stride provenance, and next-nonce prediction for one lane."""
+    lane_entries.sort(
+        key=lambda item: (
+            item["attempt_seq"] is None,
+            item["attempt_seq"] if item["attempt_seq"] is not None else 0,
+            item["line"],
+        )
+    )
+
+    nonces_for_lane = [x["nonce"] for x in lane_entries]
+    stride_values = sorted({
+        x["stride"] for x in lane_entries if x["stride"] is not None
+    })
+    workers = sorted({
+        x["worker"] for x in lane_entries if x["worker"] is not None
+    })
+
+    sequences = [x["attempt_seq"] for x in lane_entries if x["attempt_seq"] is not None]
+    missing_sequences: List[int] = []
+    if len(sequences) >= 2:
+        for prev_s, curr_s in zip(sequences, sequences[1:]):
+            if curr_s > prev_s + 1:
+                missing_sequences.extend(range(prev_s + 1, curr_s))
+
+    observed_deltas = [
+        (curr_n - prev_n) & UINT32_MAX
+        for prev_n, curr_n in zip(nonces_for_lane, nonces_for_lane[1:])
+    ]
+
+    lane_result: Dict[str, Any] = {
+        "attempts": len(lane_entries),
+        "unique_nonces": len(set(nonces_for_lane)),
+        "workers": workers,
+        "stride_values": stride_values,
+        "observed_modular_deltas": sorted(set(observed_deltas)),
+        "missing_attempt_seqs": missing_sequences,
+        "first_nonce": nonces_for_lane[0],
+        "last_nonce": nonces_for_lane[-1],
+        "next_nonce": None,
+        "next_nonce_hex": None,
+        "continuation_proven": False,
+        "continuation_reason": "INSUFFICIENT_METADATA",
+    }
+
+    is_labeled = lane_key != "__UNLABELED__"
+    all_strides_present = all(x["stride"] is not None for x in lane_entries)
+    all_seqs_present = all(x["attempt_seq"] is not None for x in lane_entries)
+
+    if not is_labeled:
+        lane_result["continuation_reason"] = "UNLABELED_LANE"
+        return lane_result
+    if not all_seqs_present:
+        lane_result["continuation_reason"] = "MISSING_ATTEMPT_SEQ"
+        return lane_result
+    if not all_strides_present:
+        lane_result["continuation_reason"] = "MISSING_STRIDE"
+        return lane_result
+    if len(stride_values) != 1:
+        lane_result["continuation_reason"] = "CONFLICTING_STRIDES"
+        return lane_result
+    if len(set(nonces_for_lane)) != len(nonces_for_lane):
+        lane_result["continuation_reason"] = "DUPLICATE_NONCE_IN_LANE"
+        return lane_result
+
+    stride = stride_values[0]
+    sequence_complete = all(
+        b == a + 1 for a, b in zip(sequences, sequences[1:])
+    )
+    if not sequence_complete:
+        lane_result["continuation_reason"] = "SEQUENCE_GAP_DETECTED"
+        return lane_result
+
+    stride_consistent = all(
+        ((prev_n + stride) & UINT32_MAX) == curr_n
+        for prev_n, curr_n in zip(nonces_for_lane, nonces_for_lane[1:])
+    )
+    if not stride_consistent:
+        lane_result["continuation_reason"] = "NONCE_STRIDE_MISMATCH"
+        return lane_result
+
+    next_nonce = (nonces_for_lane[-1] + stride) & UINT32_MAX
+    lane_result["next_nonce"] = next_nonce
+    lane_result["next_nonce_hex"] = f"0x{next_nonce:08x}"
+    lane_result["continuation_proven"] = True
+    lane_result["continuation_reason"] = "PROVEN_CONTIGUOUS_STRIDE"
+    return lane_result
+
+def verify_group_gaia_attestations(
+    entries: List[Dict[str, Any]],
+    external_bundle: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Run GAIA_VERIFY on all attestations associated with a work group (either
+    embedded on individual receipts or supplied externally via --gaia-attestation).
+    """
+    bundles_to_check: List[Tuple[str, Dict[str, Any]]] = []
+    for entry in entries:
+        if entry["gaia_attestation"] is not None:
+            bundles_to_check.append((f"receipt_line_{entry['line']}", entry["gaia_attestation"]))
+
+    if external_bundle is not None:
+        bundles_to_check.append(("cli_external_attestation", external_bundle))
+
+    if not bundles_to_check:
+        return {
+            "attestation_present": False,
+            "overall_status": "NOT_PROVIDED",
+            "verifications": [],
+        }
+
+    verifications: List[Dict[str, Any]] = []
+    all_accepted = True
+
+    for source_tag, bundle in bundles_to_check:
+        verdict = gaia_verify(
+            configuration=bundle.get("configuration"),
+            seeds=bundle.get("seeds"),
+            records=bundle.get("records"),
+            expected_root=bundle.get("expected_root"),
+        )
+        verdict["source"] = source_tag
+        if verdict["status"] != "ACCEPT":
+            all_accepted = False
+        verifications.append(verdict)
+
+    return {
+        "attestation_present": True,
+        "overall_status": "ACCEPT" if all_accepted else "REJECT",
+        "verifications": verifications,
+    }
+
+def analyze_group(
+    work_id: str,
+    entries: List[Dict[str, Any]],
+    external_gaia_bundle: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Analyze header metadata, nonce entropy, GAIA attestation, and lane provenance."""
+    nonces = [entry["nonce"] for entry in entries]
+    counts = Counter(nonces)
+    unique_count = len(counts)
+    emp_entropy = entropy_bits(nonces)
+    theoretical_max_for_sample = math.log2(len(nonces)) if nonces else 0.0
+
+    ordered = sorted(
+        entries,
+        key=lambda item: (
+            item["attempt_seq"] is None,
+            item["attempt_seq"] if item["attempt_seq"] is not None else 0,
+            item["line"],
+        ),
+    )
+
+    best_entry = max(entries, key=lambda x: (x["leading_zero_bits"], x["achieved_difficulty"]))
+    header_meta = decode_prefix76_metadata(entries[0]["prefix"])
+
+    nonce_to_lanes: Dict[int, set] = defaultdict(set)
+    for entry in entries:
+        nonce_to_lanes[entry["nonce"]].add(
+            entry["lane"] if entry["lane"] is not None else "__UNLABELED__"
+        )
+    cross_lane_collisions = sorted(
+        nonce for nonce, lanes in nonce_to_lanes.items() if len(lanes) > 1
+    )
+
+    lane_groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for entry in entries:
+        lane_key = entry["lane"] if entry["lane"] is not None else "__UNLABELED__"
+        lane_groups[lane_key].append(entry)
+
+    lanes_report = {
+        lane_key: analyze_lane(lane_key, lane_entries)
+        for lane_key, lane_entries in sorted(lane_groups.items())
+    }
+
+    proven_next_candidates = [
+        {
+            "lane": lane_key,
+            "next_nonce": info["next_nonce"],
+            "next_nonce_hex": info["next_nonce_hex"],
+        }
+        for lane_key, info in lanes_report.items()
+        if info["continuation_proven"]
+    ]
+
+    valid_pow_entries = [
+        {
+            "line": x["line"],
+            "nonce": x["nonce"],
+            "nonce_hex": f"0x{x['nonce']:08x}",
+            "hash": x["hash"],
+            "lane": x["lane"],
+        }
+        for x in ordered
+        if x["pow_valid"]
+    ]
+
+    gaia_report = verify_group_gaia_attestations(entries, external_gaia_bundle)
+
+    return {
+        "work_id": work_id,
+        "header_metadata": header_meta,
+        "receipt_count": len(entries),
+        "unique_nonces": unique_count,
+        "duplicate_count": len(nonces) - unique_count,
+        "cross_lane_collision_count": len(cross_lane_collisions),
+        "cross_lane_collisions": cross_lane_collisions,
+        "nonce_range": {
+            "min": min(nonces),
+            "max": max(nonces),
+            "span": max(nonces) - min(nonces),
+            "uint32_coverage_fraction": unique_count / UINT32_SPACE,
+        },
+        "entropy_diagnostics": {
+            "empirical_nonce_entropy_bits": round(emp_entropy, 6),
+            "sample_maximum_entropy_bits": round(theoretical_max_for_sample, 6),
+            "sample_entropy_efficiency": (
+                round(emp_entropy / theoretical_max_for_sample, 6)
+                if theoretical_max_for_sample > 0
+                else 1.0
+            ),
+            "uint32_space_maximum_entropy_bits": 32,
+            "bit_level": bit_level_diagnostics(nonces),
+        },
+        "verification": {
+            "all_headers_hash_match": all(x["hash_match"] for x in entries),
+            "valid_pow_count": len(valid_pow_entries),
+            "valid_pow_receipts": valid_pow_entries,
+            "best_candidate": {
+                "line": best_entry["line"],
+                "nonce": best_entry["nonce"],
+                "nonce_hex": f"0x{best_entry['nonce']:08x}",
+                "hash": best_entry["hash"],
+                "leading_zero_bits": best_entry["leading_zero_bits"],
+                "achieved_difficulty": best_entry["achieved_difficulty"],
+                "pow_valid": best_entry["pow_valid"],
+            },
+        },
+        "gaia_verification": gaia_report,
+        "lanes": lanes_report,
+        "proven_next_candidates": proven_next_candidates,
+        "receipt_order_nonces": [x["nonce"] for x in ordered],
+    }
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Entropy-aware Bitcoin nonce provenance resolver with GAIA_VERIFY (v3.0.0)"
+    )
+    parser.add_argument(
+        "--receipts",
+        default=None,
+        help="Path to input JSONL receipts, '-' for stdin, or omit for built-in sample receipts",
+    )
+    parser.add_argument(
+        "--gaia-attestation",
+        default=None,
+        help="Optional path to a JSON file containing a GAIA_VERIFY attestation bundle",
+    )
+    parser.add_argument(
+        "--require-gaia",
+        action="store_true",
+        help="Require every work group to pass GAIA_VERIFY with status ACCEPT",
+    )
+    parser.add_argument(
+        "--output",
+        default=None,
+        help="Optional path to write full JSON resolution report",
+    )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="Emit compact single-line JSON instead of indented JSON",
+    )
+
+    args, _ = parser.parse_known_args(argv)
+    indent = None if args.compact else 2
+
+    external_gaia_bundle: Optional[Dict[str, Any]] = None
+    if args.gaia_attestation is not None:
+        gaia_path = Path(args.gaia_attestation)
+        if not gaia_path.is_file():
+            print(
+                json.dumps({"status": "ERROR", "reason": f"GAIA attestation file not found: {gaia_path}"}),
+                file=sys.stderr,
+            )
+            return 1
+        external_gaia_bundle = json.loads(gaia_path.read_text(encoding="utf-8"))
+
+    if args.receipts == "-":
+        records, malformed = parse_receipt_lines(sys.stdin)
+        source_label = "stdin"
+    elif args.receipts is not None:
+        receipts_path = Path(args.receipts)
+        if not receipts_path.is_file():
+            print(
+                json.dumps({"status": "ERROR", "reason": f"Receipts file not found: {receipts_path}"}),
+                file=sys.stderr,
+            )
+            return 1
+        records, malformed = load_receipts(receipts_path)
+        source_label = str(receipts_path)
+    else:
+        records, malformed = parse_receipt_lines(io.StringIO(SAMPLE_RECEIPTS_JSONL))
+        source_label = "built-in_sample_receipts"
+
+    groups: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    rejected: List[Dict[str, Any]] = list(malformed)
+
+    for record in records:
+        try:
+            normalized = normalize_receipt(record)
+            groups[normalized["work_id"]].append(normalized)
+        except Exception as exc:
+            rejected.append({
+                "line": record.get("_line"),
+                "status": "REJECTED",
+                "reason": str(exc),
+            })
+
+    rejected.sort(key=lambda item: item.get("line") or 0)
+
+    work_group_reports = [
+        analyze_group(work_id, entries, external_gaia_bundle)
+        for work_id, entries in sorted(groups.items())
+    ]
+
+    gaia_failures = [
+        wg["work_id"]
+        for wg in work_group_reports
+        if wg["gaia_verification"]["overall_status"] == "REJECT"
+    ]
+    gaia_missing = [
+        wg["work_id"]
+        for wg in work_group_reports
+        if args.require_gaia and wg["gaia_verification"]["overall_status"] != "ACCEPT"
+    ]
+
+    if not groups:
+        resolution_status = "NO_VALID_RECEIPTS"
+    elif gaia_failures or gaia_missing:
+        resolution_status = "GAIA_VERIFICATION_FAILED"
+    else:
+        resolution_status = "RECEIPTS_ANALYZED"
+
+    report: Dict[str, Any] = {
+        "schema": "AE_NONCE_RESOLUTION_GAIA_V3",
+        "source": source_label,
+        "input_receipts": len(records) + len(malformed),
+        "accepted_receipts": sum(len(x) for x in groups.values()),
+        "rejected_receipts": rejected,
+        "gaia_policy": {
+            "require_gaia": bool(args.require_gaia),
+            "rejected_work_ids": gaia_failures,
+            "unverified_work_ids": gaia_missing,
+        },
+        "work_groups": work_group_reports,
+        "resolution_status": resolution_status,
+    }
+
+    output_written_to: Optional[str] = None
+    if args.output is not None:
+        try:
+            output_path = Path(args.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(json.dumps(report, indent=indent), encoding="utf-8")
+            output_written_to = str(output_path)
+        except OSError as exc:
+            report["output_warning"] = f"Could not write output file: {exc}"
+
+    if output_written_to is not None:
+        print(
+            json.dumps(
+                {
+                    "status": report["resolution_status"],
+                    "source": source_label,
+                    "work_groups": len(groups),
+                    "accepted_receipts": report["accepted_receipts"],
+                    "rejected_receipts": len(rejected),
+                    "output": output_written_to,
+                },
+                indent=indent,
+            )
+        )
+    else:
+        print(json.dumps(report, indent=indent))
+
+    return 1 if resolution_status == "GAIA_VERIFICATION_FAILED" else 0
+
+if __name__ == "__main__":
+    main()
+
+

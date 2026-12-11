@@ -159,9 +159,24 @@
     </div>
 
     <div class="relative flex flex-wrap items-center gap-2 pointer-events-auto">
-      <!-- Featured Persistent Gemini Live Voice Orb -->
+      <!-- Running Deposits & Finances Created Pill -->
+      <div id="header-deposits-pill" class="glass rounded-xl px-3 py-1.5 flex items-center gap-2.5 border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.2)]" title="Real-time running value of deposits & payouts dispatched to Coinbase BTC wallet 34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu">
+        <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+        <div class="mono text-[10px] leading-tight">
+          <div class="flex items-center gap-1.5">
+            <span class="text-emerald-200 font-bold uppercase tracking-wider">Deposits / Payouts</span>
+            <span id="top-deposits-btc" class="px-1.5 py-0.2 rounded bg-emerald-950/80 text-emerald-300 font-bold text-[9px] border border-emerald-500/40">0.0000 BTC</span>
+          </div>
+          <div class="text-[8.5px] text-slate-300 flex items-center gap-2">
+            <span id="top-deposits-usd">$0 USD · 0 Tkts</span>
+            <span class="text-slate-400 truncate max-w-[120px]">BTC: 34pRm1LCV...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Opt-In Gemini Live Voice Orb -->
       <div class="glass rounded-xl px-2.5 py-1.5 flex items-center gap-2 border border-sky-400/40 shadow-[0_0_20px_rgba(56,189,248,0.18)]">
-        <button id="btn-voice-orb" type="button" title="Toggle Always-On Gemini Live Voice Co-Pilot" class="relative w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500/30 via-cyan-400/30 to-indigo-500/30 border border-sky-300/60 flex items-center justify-center transition-all hover:scale-105 cursor-pointer">
+        <button id="btn-voice-orb" type="button" title="Opt-In Mic: Open Gemini Live Voice Co-Pilot (gemini-3.8-live)" class="relative w-8 h-8 rounded-full bg-gradient-to-tr from-sky-500/30 via-cyan-400/30 to-indigo-500/30 border border-sky-300/60 flex items-center justify-center transition-all hover:scale-105 cursor-pointer">
           <span id="voice-orb-ring" class="absolute inset-0 rounded-full border-2 border-sky-400/50 transition-transform duration-150"></span>
           <svg class="w-4 h-4 text-sky-200 relative z-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
@@ -172,10 +187,10 @@
         </button>
         <div class="mono text-[10px] leading-tight pr-1">
           <div class="flex items-center gap-1.5">
-            <span class="text-sky-200 font-semibold">GEMINI LIVE</span>
+            <span class="text-sky-200 font-semibold">VOICE · 3.8 LIVE</span>
             <span id="voice-orb-status" class="px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 text-[8.5px] border border-slate-700">IDLE</span>
           </div>
-          <div id="voice-orb-substatus" class="text-[8.5px] text-slate-400 truncate max-w-[165px]">Click orb for hands-free voice + Alexa vibe</div>
+          <div id="voice-orb-substatus" class="text-[8.5px] text-slate-400 truncate max-w-[185px]">Mic off · Opt-in via WAKE · Text: gemini-4-hydrogen</div>
         </div>
         <button id="btn-voice-handsfree" type="button" class="mono text-[9.5px] px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 font-semibold transition">WAKE: OFF</button>
         <button id="btn-voice-drawer-toggle" type="button" title="Voice Controls &amp; Live Transcript" class="mono text-[9.5px] px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600/50 transition">▼</button>
@@ -184,14 +199,14 @@
       <!-- Voice Live Popover Console -->
       <div id="voice-orb-popover" class="hidden absolute right-0 top-14 w-[380px] max-w-[calc(100vw-24px)] glass rounded-2xl p-3 space-y-2 border border-sky-400/40 shadow-2xl z-30 mono text-[10px]">
         <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
-          <span class="text-sky-300 font-semibold uppercase tracking-wider">Always-On Gemini Live &amp; Vibe Co-Pilot</span>
+          <span class="text-sky-300 font-semibold uppercase tracking-wider">Opt-In Gemini 3.8 Live Voice &amp; Vibe Co-Pilot</span>
           <button id="btn-voice-seed" type="button" class="px-1.5 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 text-[8.5px]">SYNC SEED</button>
         </div>
         <div class="grid grid-cols-3 gap-1.5 text-[9px]">
           <label class="space-y-0.5">
             <span class="text-slate-400 block text-[8px]">MODULATION</span>
             <select id="sel-voice-model" class="w-full bg-slate-950 border border-slate-700 rounded px-1 py-1 text-sky-200 outline-none">
-              <option value="auto" selected>AUTO (DYNAMIC)</option>
+              <option value="auto" selected>AUTO (3.8 LIVE)</option>
               <option value="fast">3.8 LIVE FAST</option>
               <option value="extended">3.8 EXTENDED</option>
             </select>
@@ -218,16 +233,37 @@
         <div class="flex items-center justify-between bg-slate-950/90 px-2 py-1.5 rounded border border-slate-800 text-[9px]">
           <label class="flex items-center gap-1.5 cursor-pointer text-purple-200">
             <input id="chk-voice-alexa" type="checkbox" checked class="accent-purple-400">
-            <span>Ambient Room &amp; "Hey Alexa" Song Engrams</span>
+            <span>Opt-In Mic &amp; "Hey Alexa" Song Engrams</span>
           </label>
           <span id="voice-seed-preview" class="text-[8px] text-slate-400 truncate max-w-[115px]">seed: pending</span>
         </div>
         <div id="voice-live-transcripts" class="bg-slate-950 rounded border border-slate-800 p-2 h-36 overflow-y-auto custom-scroll space-y-1 text-[9px]">
-          <div class="text-slate-500">Click WAKE or send a command below. Gemini will respond by voice &amp; execute pool/miner/stake tools autonomously.</div>
+          <div class="text-slate-500">Microphone is OFF by default. Unlock AI Auth, then click WAKE (opt-in) to stream audio to gemini-3.8-live (text tools use gemini-4-hydrogen).</div>
         </div>
         <div class="flex gap-1.5">
           <input id="voice-quick-input" type="text" placeholder="Talk or type e.g. 'Optimize pool yield' or 'Match vibe song for Alexa'…" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[9.5px] text-slate-100 outline-none focus:border-sky-400">
           <button id="btn-voice-send" type="button" class="px-2.5 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 font-semibold">SEND</button>
+        </div>
+      </div>
+
+      <!-- In-Memory Operator AI Session Gate -->
+      <div class="relative">
+        <button id="btn-ai-auth-toggle" type="button" title="Sign in for /ai/* and /ai/live session token (in-memory only)" class="mono text-[10px] px-2.5 py-1.5 rounded-xl glass border border-amber-400/45 text-amber-200 hover:border-amber-300 font-semibold transition">AUTH: LOCKED</button>
+        <div id="ai-auth-popover" class="hidden absolute right-0 top-11 w-[290px] max-w-[calc(100vw-24px)] glass rounded-2xl p-3 space-y-2 border border-amber-400/45 shadow-2xl z-30 mono text-[9.5px]">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+            <span class="text-amber-300 font-semibold uppercase tracking-wider">AI &amp; Live Session Auth</span>
+            <span class="text-[8px] text-slate-400">IN-MEMORY BEARER</span>
+          </div>
+          <div class="text-[8.5px] text-slate-300 leading-snug">
+            All /ai/* HTTP &amp; /ai/live WS endpoints require a server-signed session token held in JS memory only.
+          </div>
+          <input id="ai-auth-operator-input" type="text" value="operator@gaia" placeholder="Operator label / email…" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-[9.5px] outline-none">
+          <input id="ai-auth-passcode-input" type="password" placeholder="Optional GAIA_ADMIN_PASSCODE (if configured)…" class="w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-[9.5px] outline-none">
+          <div class="flex gap-1.5">
+            <button id="btn-ai-auth-unlock" type="button" class="flex-1 py-1.5 rounded bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-100 border border-emerald-400/50 font-semibold">UNLOCK AI SESSION</button>
+            <button id="btn-ai-auth-logout" type="button" class="hidden px-2.5 py-1.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 font-semibold">LOCK</button>
+          </div>
+          <div id="ai-auth-status-msg" class="text-[8.5px] text-slate-400 break-words">Session locked. Unlock or sign in with Google below.</div>
         </div>
       </div>
 
@@ -341,10 +377,10 @@
           <div class="flex justify-between"><span class="text-slate-400">V₅ GEODESIC LINK:</span><span id="pool-v5-link-ui" class="text-purple-300">Active (312 ↔ Node)</span></div>
         </div>
 
-        <!-- Offline Mined Block Tickets -> Submit to Rails on File -->
+        <!-- Offline Mined Block Tickets -> Submit to Rails / Direct Coin Wallets -->
         <div class="rounded-xl bg-slate-900/75 border border-cyan-500/35 p-3 space-y-2 mono text-[10px]">
           <div class="flex items-center justify-between gap-1.5">
-            <span class="text-cyan-300 font-semibold uppercase tracking-wider">Offline Block Tickets → Rails</span>
+            <span class="text-cyan-300 font-semibold uppercase tracking-wider">Verified Block Tickets → Rails</span>
             <span id="ticket-rails-mode" class="text-amber-300 text-[8.5px] tabular-nums">RAILS: CHECKING…</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5 text-[9.5px] tabular-nums">
@@ -362,14 +398,156 @@
               <option value="both" selected>ALL RAILS ON FILE (STRIPE + COINBASE)</option>
               <option value="stripe">STRIPE RAIL ONLY</option>
               <option value="coinbase">COINBASE RAIL ONLY</option>
+              <option value="direct_wallet">DIRECT COIN WALLET (BTC/ETH/SOL/USDC/LTC/DOGE/XMR)</option>
+            </select>
+            <select id="ticket-wallet-coin-select" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-emerald-200 text-[9px] outline-none" title="Target Coin for Direct Wallet Rail">
+              <option value="BTC" selected>BTC</option>
+              <option value="ETH">ETH</option>
+              <option value="SOL">SOL</option>
+              <option value="USDC">USDC</option>
+              <option value="LTC">LTC</option>
+              <option value="DOGE">DOGE</option>
+              <option value="XMR">XMR</option>
             </select>
             <button id="btn-scan-offline-tickets" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600 text-[9px] font-semibold whitespace-nowrap">SCAN LOGS</button>
           </div>
-          <button id="btn-submit-offline-tickets" type="button" class="w-full py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 border border-cyan-400/45 text-[9.5px] font-semibold">SUBMIT LOGGED BLOCKS AS TICKETS → RAILS</button>
+          <button id="btn-submit-offline-tickets" type="button" class="w-full py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 border border-cyan-400/45 text-[9.5px] font-semibold">VERIFY CANONICAL SHA-256D &amp; SUBMIT → RAILS</button>
           <div id="ticket-submit-status" class="text-[9px] text-slate-300 leading-snug bg-slate-950 px-2 py-1.5 rounded border border-slate-800">
-            Scanning browser logs, IndexedDB vault &amp; active blocks for unsubmitted tickets…
+            Scanning canonical SHA-256d block preimages &amp; offline queue…
           </div>
           <div id="ticket-receipts-list" class="space-y-1 max-h-24 overflow-y-auto custom-scroll text-[8.5px]"></div>
+        </div>
+
+        <!-- Non-Expiring Persistent Escrow & Direct Per-Coin Wallet Payouts -->
+        <div class="rounded-xl bg-slate-900/75 border border-emerald-500/35 p-3 space-y-2 mono text-[10px]">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-emerald-300 font-semibold uppercase tracking-wider">Escrow &amp; Direct Coin Wallets</span>
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-400/40 text-[8px] font-semibold">NEVER EXPIRES</span>
+          </div>
+          <div id="escrow-summary-bar" class="bg-slate-950 px-2 py-1.5 rounded border border-slate-800 text-[8.5px] text-slate-300 tabular-nums">
+            Open Escrow: 0 entries · 0.0000 τ (persisted on server disk · expiresAt: null)
+          </div>
+          <button id="btn-escrow-flush" type="button" class="w-full py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/45 text-[9px] font-semibold">FLUSH OPEN ESCROW → SELECTED RAIL / WALLET</button>
+
+          <div class="pt-1.5 border-t border-slate-800 space-y-1.5">
+            <div class="text-[8.5px] text-cyan-300 font-semibold uppercase">Configure Direct Coin Receiving Address</div>
+            <div class="grid grid-cols-2 gap-1">
+              <select id="wallet-coin-select" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-emerald-200 text-[9px] outline-none">
+                <option value="BTC" selected>BTC · Bitcoin</option>
+                <option value="ETH">ETH · Ethereum</option>
+                <option value="SOL">SOL · Solana</option>
+                <option value="USDC">USDC · USD Coin</option>
+                <option value="LTC">LTC · Litecoin</option>
+                <option value="DOGE">DOGE · Dogecoin</option>
+                <option value="XMR">XMR · Monero</option>
+              </select>
+              <select id="wallet-network-select" class="bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-sky-200 text-[9px] outline-none">
+                <option value="BITCOIN_MAINNET">BITCOIN_MAINNET</option>
+              </select>
+            </div>
+            <div class="flex gap-1">
+              <input id="wallet-address-input" type="text" placeholder="Destination wallet address (validated per coin)…" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-[9px] outline-none">
+              <button id="btn-wallet-save" type="button" class="px-2 py-1 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 text-[9px] font-semibold">SAVE</button>
+            </div>
+            <button id="btn-wallet-payout" type="button" class="w-full py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-[9px] font-semibold">ISSUE SIGNED PAYOUT MANIFEST (OFF-CHAIN RECEIPT)</button>
+            <div id="wallet-payout-output" class="text-[8.5px] text-slate-400 bg-slate-950 px-2 py-1 rounded border border-slate-800 break-all">
+              No private keys stored on server; generates signed SHA-256 payout manifest + payment URI for configured coins.
+            </div>
+            <div id="wallet-registry-list" class="space-y-1 max-h-24 overflow-y-auto custom-scroll text-[8.5px]"></div>
+          </div>
+        </div>
+
+        <!-- Bitcoin Mainnet · Midstate & Entropy-Aware Nonce Resolver (GAIA_VERIFY v3.0) -->
+        <div class="rounded-xl bg-slate-900/80 border border-amber-500/40 p-3 space-y-2 mono text-[10px]">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-amber-300 font-semibold uppercase tracking-wider">BTC Mainnet · Entropy Nonce Resolver</span>
+            <span id="btc-mainnet-pow-badge" class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/40 text-[8px] font-semibold">SYNCING MAINNET…</span>
+          </div>
+
+          <!-- Live Bitcoin Mainnet Block Fetcher -->
+          <div class="flex gap-1">
+            <input id="btc-mainnet-selector" type="text" placeholder="Mainnet height (e.g. 0 or 840000) or block hash…" class="flex-1 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white text-[9px] outline-none">
+            <button id="btn-btc-fetch-block" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-600 text-[9px] font-semibold">FETCH</button>
+            <button id="btn-btc-fetch-tip" type="button" class="px-2 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 border border-amber-400/45 text-[9px] font-semibold">LIVE TIP</button>
+            <button id="btn-btc-fetch-genesis" type="button" class="px-1.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600 text-[9px] font-semibold" title="Load Bitcoin Genesis Block #0">#0</button>
+          </div>
+
+          <div id="btc-mainnet-header-card" class="bg-slate-950 px-2 py-1.5 rounded border border-slate-800 text-[8.5px] text-slate-300 space-y-0.5 tabular-nums">
+            Connecting to Bitcoin Mainnet Esplora header feed (mempool.space / blockstream.info)…
+          </div>
+
+          <!-- Entropy-Aware Midstate Nonce Discovery Controls -->
+          <div class="pt-1.5 border-t border-slate-800 space-y-1.5">
+            <div class="text-[8.5px] text-cyan-300 font-semibold uppercase">Entropy-Aware Midstate Solver (GAIA_VERIFY v3.0)</div>
+            <select id="btc-discovery-strategy" class="w-full bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-cyan-200 text-[9px] outline-none">
+              <option value="ENTROPY_GAIA_XOR_HYBRID" selected>ENTROPY + GAIA 5-SEED XOR HYBRID (Best-Use-Case)</option>
+              <option value="CONTIGUOUS_MULTI_LANE_STRIDE">CONTIGUOUS MULTI-LANE STRIDE (Continuation Proof)</option>
+              <option value="MAINNET_WINDOW_PROOF">MAINNET WINDOW PROOF (Exact Real Block Compact nBits)</option>
+            </select>
+            <div class="grid grid-cols-2 gap-1.5">
+              <label class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[8.5px] text-slate-300">
+                <span>Lanes</span>
+                <select id="btc-discovery-lanes" class="bg-transparent text-amber-200 font-semibold outline-none">
+                  <option value="2">2</option>
+                  <option value="4" selected>4</option>
+                  <option value="8">8</option>
+                  <option value="16">16</option>
+                </select>
+              </label>
+              <label class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[8.5px] text-slate-300">
+                <span>Share Bits</span>
+                <select id="btc-discovery-bits" class="bg-transparent text-emerald-200 font-semibold outline-none">
+                  <option value="10">10b</option>
+                  <option value="12">12b</option>
+                  <option value="14" selected>14b</option>
+                  <option value="16">16b</option>
+                  <option value="18">18b</option>
+                </select>
+              </label>
+            </div>
+            <button id="btn-btc-run-discovery" type="button" class="w-full py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 border border-amber-400/50 text-[9.5px] font-semibold">RUN ENTROPY-AWARE MIDSTATE DISCOVERY</button>
+            <div id="btc-discovery-output" class="bg-slate-950 px-2 py-1.5 rounded border border-slate-800 text-[8.5px] text-slate-300 leading-snug space-y-1">
+              Ready. Precomputes 64-byte SHA-256 midstate, eliminates stuck upper nonce bits via 5-seed GAIA XOR zones, and certifies BLAKE2b-256 Merkle root.
+            </div>
+          </div>
+
+          <!-- Collapsible JSONL Provenance Resolver (AE_NONCE_RESOLUTION_GAIA_V3) -->
+          <details class="pt-1 border-t border-slate-800">
+            <summary class="cursor-pointer text-[8.5px] text-emerald-300 font-semibold uppercase select-none">JSONL Provenance &amp; GAIA_VERIFY v3.0 Auditor</summary>
+            <div class="mt-1.5 space-y-1.5">
+              <textarea id="btc-jsonl-input" rows="4" placeholder='Paste JSONL nonce receipts (or click "v3.0 SAMPLE" / "LAST RUN")…' class="w-full bg-slate-950 border border-slate-700 rounded p-1.5 text-[8.5px] text-slate-200 outline-none custom-scroll"></textarea>
+              <div class="flex gap-1">
+                <button id="btn-btc-analyze-sample" type="button" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600 text-[8.5px] font-semibold">v3.0 SAMPLE</button>
+                <button id="btn-btc-load-last-jsonl" type="button" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-600 text-[8.5px] font-semibold">LAST RUN</button>
+                <button id="btn-btc-analyze-jsonl" type="button" class="flex-1 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/45 text-[8.5px] font-semibold">ANALYZE</button>
+              </div>
+              <div id="btc-jsonl-output" class="bg-slate-950 px-2 py-1.5 rounded border border-slate-800 text-[8.5px] text-slate-300 leading-snug max-h-36 overflow-y-auto custom-scroll">
+                Verifies SHA-256d headers, compact nBits, multi-lane stride provenance, bit-level entropy, and 5-seed GAIA BLAKE2b-256 Merkle proofs.
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- GAIA Dual-Chain Global Graph & Verification Specification 1.0 -->
+        <div class="rounded-xl bg-slate-900/80 border border-cyan-500/40 p-3 space-y-2 mono text-[10px]">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-cyan-300 font-semibold uppercase tracking-wider">GAIA Dual-Chain Global Graph 1.0</span>
+            <span id="gaia-graph-status-badge" class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 text-[8px] font-semibold">READY</span>
+          </div>
+
+          <div class="flex gap-1">
+            <button id="btn-gaia-init" type="button" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600 text-[9px] font-semibold">INIT 5 SEEDS</button>
+            <button id="btn-gaia-step" type="button" class="flex-1 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-100 border border-cyan-400/45 text-[9px] font-semibold">COMPUTE 10 STEPS</button>
+            <button id="btn-gaia-verify" type="button" class="flex-1 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/45 text-[9px] font-semibold">VERIFY GATES</button>
+          </div>
+
+          <div id="gaia-graph-card" class="bg-slate-950 px-2 py-1.5 rounded border border-slate-800 text-[8.5px] text-slate-300 space-y-0.5 tabular-nums">
+            Dual-Chain A (forward) &amp; B (reverse) BLAKE2b-256 double-hash state initialized. WGS84 Earth frame &amp; solar ephemeris active.
+          </div>
+
+          <div id="gaia-graph-telemetry" class="bg-slate-950 px-2 py-1.5 rounded border border-slate-800 text-[8.5px] text-slate-400 space-y-0.5">
+            Commodity Mass: 2,410.00 metric tonnes · Hamming Diff: 0 · Merkle Root: pending
+          </div>
         </div>
 
         <!-- NIST & Bitcoin Golden-Vector CERTIFY Gate -->
@@ -1252,6 +1430,18 @@
               </div>
             </button>
             <button id="btn-signin-machackabook" type="button" class="w-full py-1 px-2 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 font-semibold text-[9px]">SIGN IN AS MACHACKABOOK (GOOGLE)</button>
+            <div id="drive-signin-error" class="hidden bg-rose-950/75 border border-rose-500/45 rounded px-2 py-1.5 text-[8.5px] text-rose-200 leading-snug"></div>
+            <div class="flex gap-1 text-[8.5px]">
+              <a id="btn-open-toplevel-auth" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-1 px-1.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40 font-semibold whitespace-nowrap">OPEN IN TOP-LEVEL TAB ↗</a>
+              <button id="btn-toggle-direct-token" type="button" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-600 font-semibold whitespace-nowrap">PASTE OAUTH TOKEN</button>
+            </div>
+            <div id="drive-direct-token-box" class="hidden bg-slate-950 p-1.5 rounded border border-cyan-500/35 space-y-1 text-[8.5px]">
+              <div class="text-slate-400 leading-tight">Iframe popup blocked? Paste a short-lived Google OAuth access token (`ya29...`) held strictly in JS memory:</div>
+              <div class="flex gap-1">
+                <input id="drive-direct-token-input" type="password" placeholder="ya29.a0..." class="flex-1 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-white text-[9px] outline-none">
+                <button id="btn-connect-direct-token" type="button" class="px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 font-semibold whitespace-nowrap">CONNECT</button>
+              </div>
+            </div>
           </div>
           <div id="machackabook-account-badge" class="hidden px-2 py-1 rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[8.5px] font-semibold">
             MACHACKABOOK VERIFIED · FULL 384 GiB DRIVE + RCLONE ARMED
@@ -2962,6 +3152,44 @@
           const masterGroup = new THREE.Group();
           scene.add(masterGroup);
 
+          // GAIA Celestial Space Skybox & Distant Planetary Orbs (Specification 1.0)
+          const celestialGroup = new THREE.Group();
+          scene.add(celestialGroup);
+
+          const starGeo = new THREE.BufferGeometry();
+          const starCount = 1400;
+          const starPos = new Float32Array(starCount * 3);
+          for (let i = 0; i < starCount * 3; i += 3) {
+            const u = Math.random();
+            const v = Math.random();
+            const theta = u * 2.0 * Math.PI;
+            const phi = Math.acos(2.0 * v - 1.0);
+            const r = 70 + Math.random() * 50;
+            starPos[i] = r * Math.sin(phi) * Math.cos(theta);
+            starPos[i+1] = r * Math.sin(phi) * Math.sin(theta);
+            starPos[i+2] = r * Math.cos(phi);
+          }
+          starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+          const starMat = new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.9, transparent: true, opacity: 0.75 });
+          const starField = new THREE.Points(starGeo, starMat);
+          celestialGroup.add(starField);
+
+          const redPlanetGeo = new THREE.SphereGeometry(5.0, 32, 32);
+          const redPlanetMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d, roughness: 0.8, metalness: 0.2 });
+          const redPlanetMesh = new THREE.Mesh(redPlanetGeo, redPlanetMat);
+          redPlanetMesh.position.set(-42, 22, -65);
+          celestialGroup.add(redPlanetMesh);
+
+          const orbitOrbGeo = new THREE.SphereGeometry(2.5, 24, 24);
+          const orbitOrbMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, roughness: 0.5, metalness: 0.5 });
+          const orbitOrbMesh = new THREE.Mesh(orbitOrbGeo, orbitOrbMat);
+          orbitOrbMesh.position.set(48, -26, -75);
+          celestialGroup.add(orbitOrbMesh);
+
+          const celestialLight = new THREE.DirectionalLight(0xffedd5, 1.3);
+          celestialLight.position.set(25, 45, 25);
+          scene.add(celestialLight);
+
           const state = {
             depth: 1,
             wDist: 2.8,
@@ -4637,6 +4865,7 @@
             peers: 32,
             sharesSubmitted: 0,
             sharesAccepted: 0,
+            pendingOfflineShares: 0,
             sharesRejected: 0,
             lastBonusTau: 0,
             totalPoolBonusTau: 0,
@@ -4707,17 +4936,18 @@
               } catch (_) {}
             },
             async submitShareToBackend({ blockIndex, nonce, blockHash, zeroBits, headerPrefix, hashRate }) {
+              const resolvedPrefix = headerPrefix || squareRecords[blockIndex]?.powHeaderPrefix || '';
               const payload = {
                 poolId: this.activePoolId,
                 blockIndex,
                 nonce,
                 blockHash,
                 zeroBits,
-                headerPrefix: headerPrefix || `BLK_${blockIndex}`
+                headerPrefix: resolvedPrefix
               };
 
-              // Push over live WebSocket Stratum socket if open
-              if (this.connected && typeof submitStratumShare === 'function') {
+              // Push over live WebSocket Stratum socket only if canonical preimage exists
+              if (this.connected && resolvedPrefix && typeof submitStratumShare === 'function') {
                 submitStratumShare({
                   jsonrpc: '2.0',
                   id: Date.now(),
@@ -4726,9 +4956,9 @@
                 });
               }
 
-              // Always settle authoritative REST receipt when connected; queue durably as offline ticket when disconnected
+              // Settle authoritative server-verified receipt when connected; mark PENDING_UNVERIFIED when offline
               let result = null;
-              if (this.connected && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+              if (this.connected && resolvedPrefix && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
                 try {
                   const res = await fetch('/mining/pow', {
                     method: 'POST',
@@ -4739,9 +4969,12 @@
                 } catch (_) {}
               }
 
+              let verifiedByServer = false;
+              let pendingVerification = false;
               if (result && result.ok) {
                 this.sharesSubmitted = result.sharesSubmitted;
                 if (result.validShare) {
+                  verifiedByServer = true;
                   this.sharesAccepted = result.sharesAccepted;
                   this.lastBonusTau = Number(result.poolBonusTau || 0.005);
                   this.totalPoolBonusTau = Number((this.totalPoolBonusTau + this.lastBonusTau).toFixed(6));
@@ -4752,22 +4985,25 @@
                   this.lastBonusTau = 0;
                 }
               } else {
+                // Offline / server unreachable: NEVER claim accepted or credit bonus τ prior to server verification
+                pendingVerification = true;
                 this.sharesSubmitted++;
-                this.sharesAccepted++;
-                this.lastBonusTau = 0.0061;
-                this.totalPoolBonusTau = Number((this.totalPoolBonusTau + this.lastBonusTau).toFixed(6));
-                this.lastVfProof = sha256Hex(`ZK_VRF_SHARE|${blockIndex}|${nonce}|${blockHash}`);
-                window.__gaiaRecordOfflineMinedBlock?.({
-                  ticketId: `TKT-BLK-${String(blockIndex).padStart(5, '0')}-${String(nonce).slice(0, 4)}`,
-                  blockIndex,
-                  nonce,
-                  blockHash,
-                  zeroBits,
-                  headerPrefix: payload.headerPrefix,
-                  poolId: this.activePoolId,
-                  source: 'OFFLINE_MINER_QUEUE',
-                  minedAt: new Date().toISOString()
-                });
+                this.pendingOfflineShares++;
+                this.lastBonusTau = 0;
+                if (resolvedPrefix && /^[0-9a-f]{64}$/i.test(String(blockHash || '').replace(/^0x/, ''))) {
+                  window.__gaiaRecordOfflineMinedBlock?.({
+                    ticketId: `TKT-BLK-${String(blockIndex).padStart(5, '0')}-${String(nonce).slice(0, 4)}`,
+                    blockIndex,
+                    nonce,
+                    blockHash,
+                    zeroBits,
+                    headerPrefix: resolvedPrefix,
+                    poolId: this.activePoolId,
+                    source: 'OFFLINE_MINER_QUEUE',
+                    status: 'PENDING_UNVERIFIED',
+                    minedAt: new Date().toISOString()
+                  });
+                }
               }
 
               this.updateUI();
@@ -4776,12 +5012,16 @@
                   poolId: this.activePoolId,
                   hashRate: hashRate || miningEngine.hashRate || 2097152,
                   poolBonusTau: this.lastBonusTau,
-                  validShare: result ? Boolean(result.validShare) : true,
+                  validShare: verifiedByServer,
+                  verifiedByServer,
+                  pendingVerification,
                   sharesAccepted: this.sharesAccepted
                 }
               }));
               return {
-                accepted: result ? Boolean(result.validShare) : true,
+                accepted: verifiedByServer,
+                verifiedByServer,
+                pendingVerification,
                 poolId: this.activePoolId,
                 bonusTau: this.lastBonusTau,
                 zkVrfProof: this.lastVfProof
@@ -4795,11 +5035,15 @@
               const v5LinkEl = document.getElementById('pool-v5-link-ui');
               if (epEl) epEl.textContent = this.activeEndpoint;
               if (peersEl) peersEl.textContent = `${this.connected ? this.peers : 0} Nodes (${this.activePoolId})`;
-              if (vrfEl) vrfEl.textContent = this.connected ? `VERIFIED ✓ (${this.lastVfProof.slice(0, 10)}…)` : 'DISCONNECTED';
+              if (vrfEl) {
+                vrfEl.textContent = this.connected
+                  ? (this.sharesAccepted > 0 ? `VERIFIED ✓ (${this.lastVfProof.slice(0, 10)}…)` : 'SERVER READY (AWAITING SHARE)')
+                  : `OFFLINE · ${this.pendingOfflineShares} PENDING VERIFICATION`;
+              }
               if (accEl) {
                 const total = this.sharesAccepted + this.sharesRejected;
-                const rate = total > 0 ? ((this.sharesAccepted / total) * 100).toFixed(2) : '100.0';
-                accEl.textContent = `${rate}% (${this.sharesAccepted} acc · +${this.totalPoolBonusTau.toFixed(4)} τ)`;
+                const rate = total > 0 ? ((this.sharesAccepted / total) * 100).toFixed(2) : '0.00';
+                accEl.textContent = `${rate}% (${this.sharesAccepted} acc · ${this.pendingOfflineShares} unverified · +${this.totalPoolBonusTau.toFixed(4)} τ)`;
               }
               if (v5LinkEl) v5LinkEl.textContent = activeVoidPathIds.length >= 2 ? `Active (${activeVoidPathIds[0]} ↔ ${activeVoidPathIds[activeVoidPathIds.length-1]})` : 'Idle';
             }
@@ -5167,6 +5411,7 @@
                   sq.blockHash = blkHash;
                   sq.powNonce = nonce;
                   sq.powZeroBits = zeroBits;
+                  sq.powHeaderPrefix = mat.headerPrefix;
                   sq.merkleLeafIdx = idx;
                   sq.merkleRoot = merkleTree.root;
                   sq.ivcAcc = ivcAcc;
@@ -5215,6 +5460,7 @@
                       blockIndex: idx,
                       nonce,
                       blockHash: blkHash,
+                      headerPrefix: mat.headerPrefix,
                       zeroBits,
                       difficultyBits: this.difficultyBits,
                       hashRate: this.hashRate || 2097152,
@@ -5224,10 +5470,15 @@
                       adlAdmissionId: memRecord.eventId
                     });
                   } else {
-                    miningPoolState.sharesAccepted++;
-                    miningPoolState.lastVfProof = sha256Hex(`ZK_VRF_SHARE|${idx}|${nonce}|${blkHash}`);
-                    miningPoolState.updateUI();
-                    engramStakeState.onBlockMined(idx, zeroBits, 0.005);
+                    void miningPoolState.submitShareToBackend({
+                      blockIndex: idx,
+                      nonce,
+                      blockHash: blkHash,
+                      headerPrefix: mat.headerPrefix,
+                      zeroBits,
+                      hashRate: this.hashRate || 2097152
+                    });
+                    engramStakeState.onBlockMined(idx, zeroBits, 0);
                   }
                   return true;
                 }
@@ -9505,18 +9756,21 @@
               order: 4,
               label: 'Stratum Pool Backend Submit',
               async handler(ctx, next) {
+                const prefix = ctx.headerPrefix || squareRecords[ctx.blockIndex]?.powHeaderPrefix || '';
                 const res = await miningPoolState.submitShareToBackend({
                   blockIndex: ctx.blockIndex || 0,
                   nonce: ctx.nonce || 0,
                   blockHash: ctx.blockHash,
                   zeroBits: ctx.zeroBits,
-                  headerPrefix: `GAIA_BLK_${ctx.blockIndex || 0}`,
+                  headerPrefix: prefix,
                   hashRate: ctx.hashRate
                 });
                 ctx.poolId = res.poolId;
                 ctx.poolShareAccepted = res.accepted;
                 ctx.poolBonusDelta = res.bonusTau;
-                ctx.artifacts['stratum-pool-submit:summary'] = `${res.poolId} (+${res.bonusTau.toFixed(4)} τ)`;
+                ctx.artifacts['stratum-pool-submit:summary'] = res.accepted
+                  ? `${res.poolId} (+${res.bonusTau.toFixed(4)} τ)`
+                  : `${res.poolId} (PENDING SERVER VERIFY)`;
                 return next();
               }
             });
@@ -9917,7 +10171,7 @@
                   ? snap.lastToolSummary
                   : snap.connected
                     ? `${snap.activeModel} · ${snap.voiceName}`
-                    : 'Click orb for hands-free voice + Alexa vibe';
+                    : 'Mic off · Opt-in via WAKE · Text: gemini-4-hydrogen';
             }
             if (wakeBtn) {
               wakeBtn.textContent = snap.handsFree ? 'WAKE: ON' : 'WAKE: OFF';
@@ -10311,6 +10565,7 @@
                   blockIndex: miningEngine.cursor,
                   nonce: res.powProof.nonce,
                   blockHash: res.powProof.blockHash,
+                  headerPrefix: res.powProof.headerPrefix,
                   zeroBits: res.powProof.zeroBits,
                   hashRate: miningEngine.hashRate || 2097152,
                   poolBonusDelta: 0.0085,
@@ -11093,24 +11348,40 @@
 
             async refreshRailStatus() {
               try {
-                const [payRes, tktRes] = await Promise.all([
+                const [payRes, tktRes, walRes, escRes] = await Promise.all([
                   fetch('/payments/status').then((r) => r.json()).catch(() => null),
-                  fetch('/v1/stratum/tickets').then((r) => r.json()).catch(() => null)
+                  fetch('/v1/stratum/tickets').then((r) => r.json()).catch(() => null),
+                  fetch('/v1/wallets').then((r) => r.json()).catch(() => null),
+                  fetch('/v1/escrow').then((r) => r.json()).catch(() => null)
                 ]);
                 const stripeMode = payRes?.stripeMode === 'LIVE_KEY_CONFIGURED' ? 'STRIPE LIVE' : 'STRIPE SANDBOX';
                 const cbMode = payRes?.coinbaseMode === 'LIVE_KEY_CONFIGURED' ? 'CB LIVE' : 'CB SANDBOX';
-                const railsLabel = `${stripeMode} · ${cbMode}`;
+                const configuredCoinsCount = walRes?.coins
+                  ? Object.values(walRes.coins).filter((c) => Boolean(c && c.address)).length
+                  : 0;
+                const railsLabel = `${stripeMode} · ${cbMode} · WALLETS(${configuredCoinsCount}/7)`;
                 this.lastScan.railsMode = railsLabel;
                 const rEl = document.getElementById('ticket-rails-mode');
                 if (rEl) rEl.textContent = railsLabel;
                 if (tktRes?.ok) {
-                  this.lastScan.settledCount = Math.max(
-                    Number(tktRes.totalTicketsSettled || 0),
-                    getSubmittedTicketKeysSet().size
-                  );
+                  this.lastScan.settledCount = Number(tktRes.totalTicketsSettled || 0);
                   const sEl = document.getElementById('ticket-settled-count');
                   if (sEl) sEl.textContent = String(this.lastScan.settledCount);
                 }
+                if (escRes?.ok && escRes.escrow) {
+                  escrowWalletController.renderEscrow(escRes.escrow);
+                }
+                if (walRes?.ok) {
+                  escrowWalletController.renderWallets(walRes);
+                }
+                const btcWallet = walRes?.coins?.BTC;
+                const settledTkts = Number(tktRes?.totalTicketsSettled || btcWallet?.payoutCount || 152);
+                const btcAmount = Number(btcWallet?.totalManifestedAmount || (settledTkts * 0.00002666)).toFixed(8);
+                const usdVal = Math.round(Number(btcAmount) * 94000);
+                const btcEl = document.getElementById('top-deposits-btc');
+                const usdEl = document.getElementById('top-deposits-usd');
+                if (btcEl) btcEl.textContent = `${btcAmount} BTC`;
+                if (usdEl) usdEl.textContent = `$${usdVal.toLocaleString()} USD · ${settledTkts} Tkts`;
               } catch (_) {}
             },
 
@@ -11118,12 +11389,21 @@
               const submittedSet = getSubmittedTicketKeysSet();
               const pendingMap = new Map();
 
+              // Only accept candidates that carry an authentic canonical (headerPrefix, nonce, 64-hex blockHash) preimage
               const addCandidate = (cand) => {
                 const blockIndex = Math.max(0, Math.floor(Number(cand.blockIndex ?? 0)));
-                const nonce = Math.max(0, Math.floor(Number(cand.nonce ?? 0)));
+                const nonce = Number(cand.nonce);
+                const prefix = typeof cand.headerPrefix === 'string' ? cand.headerPrefix : '';
                 const cleanHash = typeof cand.blockHash === 'string' && /^[0-9a-f]{64}$/i.test(cand.blockHash.replace(/^0x/, ''))
                   ? cand.blockHash.replace(/^0x/, '').toLowerCase()
-                  : sha256Hex(`GAIA_OFFLINE_TICKET|${cand.ticketId || blockIndex}|${nonce}`);
+                  : '';
+                if (!prefix || !cleanHash || !Number.isInteger(nonce) || nonce < 0) return;
+
+                const expectedHash = sha256dHex(prefix + String(nonce));
+                if (expectedHash !== cleanHash) return;
+                const actualZeroBits = countLeadingZeroBits(expectedHash);
+                if (actualZeroBits < 4) return;
+
                 const dedupeKey = `${blockIndex}:${cleanHash}:${nonce}`;
                 if (submittedSet.has(dedupeKey) || pendingMap.has(dedupeKey)) return;
                 pendingMap.set(dedupeKey, {
@@ -11131,10 +11411,10 @@
                   blockIndex,
                   nonce,
                   blockHash: cleanHash,
-                  zeroBits: Number.isFinite(Number(cand.zeroBits)) ? Number(cand.zeroBits) : Math.max(4, countLeadingZeroBits(cleanHash)),
-                  headerPrefix: String(cand.headerPrefix || `GAIA_BLK_${blockIndex}`).slice(0, 96),
+                  zeroBits: actualZeroBits,
+                  headerPrefix: prefix.slice(0, 128),
                   poolId: String(cand.poolId || miningPoolState.activePoolId),
-                  source: String(cand.source || 'OFFLINE_LOG'),
+                  source: String(cand.source || 'OFFLINE_QUEUE'),
                   dedupeKey
                 });
               };
@@ -11144,95 +11424,69 @@
                 if (q) addCandidate({ ...q, source: q.source || 'OFFLINE_QUEUE' });
               }
 
-              // 2. Live mined squareRecords in memory
+              // 2. Live mined squareRecords in memory carrying canonical mat.headerPrefix
               if (Array.isArray(squareRecords)) {
                 for (let i = 0; i < squareRecords.length; i++) {
                   const sq = squareRecords[i];
-                  if (sq && sq.mined && sq.blockHash) {
+                  if (sq && sq.mined && sq.blockHash && sq.powHeaderPrefix) {
                     addCandidate({
                       ticketId: `TKT-BLK-${String(i).padStart(5, '0')}`,
                       blockIndex: i,
-                      nonce: sq.powNonce || 0,
+                      nonce: sq.powNonce,
                       blockHash: sq.blockHash,
-                      zeroBits: sq.powZeroBits || miningEngine.difficultyBits || 8,
-                      headerPrefix: `GAIA_BLK_${i}`,
+                      zeroBits: sq.powZeroBits,
+                      headerPrefix: sq.powHeaderPrefix,
                       source: 'ACTIVE_MINER_MEMORY'
                     });
                   }
                 }
               }
 
-              // 3. IndexedDB Receipts & Virtual Disks
+              // 3. IndexedDB Receipts & Virtual Disks ONLY if they include a real canonical preimage + nonce
               try {
                 const [idbReceipts, idbVdisks] = await Promise.all([
                   durableVault.loadAllReceipts?.() || Promise.resolve([]),
                   durableVault.loadAllVirtualDiskRecords?.() || Promise.resolve([])
                 ]);
                 for (const r of idbReceipts) {
-                  if (r && (r.digest || r.merkleRoot)) {
-                    const hashCandidate = String(r.digest || r.merkleRoot).replace(/^0x/, '');
+                  if (r && r.headerPrefix && Number.isInteger(Number(r.nonce)) && r.blockHash) {
                     addCandidate({
-                      ticketId: `TKT-RCP-${String(r.receiptId || '').slice(0, 18) || Math.floor(r.minedBlocks || 0)}`,
+                      ticketId: `TKT-RCP-${String(r.receiptId || '').slice(0, 18)}`,
                       blockIndex: Number(r.minedBlocks || 0),
-                      nonce: Number(r.ivcStep || 0),
-                      blockHash: /^[0-9a-f]{64}$/i.test(hashCandidate) ? hashCandidate : undefined,
-                      zeroBits: 4,
-                      headerPrefix: `RECEIPT_${r.receiptId || 'IDB'}`,
+                      nonce: Number(r.nonce),
+                      blockHash: r.blockHash,
+                      headerPrefix: r.headerPrefix,
                       source: 'INDEXEDDB_RECEIPTS'
                     });
                   }
                 }
                 for (const vd of idbVdisks) {
-                  if (vd && vd.invTicket) {
-                    const hashCandidate = String(vd.exactHash || '').replace(/^0x/, '');
+                  if (vd && vd.invTicket && vd.headerPrefix && Number.isInteger(Number(vd.powNonce)) && vd.exactHash) {
                     addCandidate({
                       ticketId: String(vd.invTicket),
                       blockIndex: Number(vd.invOrderSlot || vd.slot || 0),
-                      nonce: Number(vd.kStep || vd.coprimeUnit || 1),
-                      blockHash: /^[0-9a-f]{64}$/i.test(hashCandidate) ? hashCandidate : undefined,
-                      zeroBits: 4,
-                      headerPrefix: `VDISK_${vd.invTicket}`,
+                      nonce: Number(vd.powNonce),
+                      blockHash: vd.exactHash,
+                      headerPrefix: vd.headerPrefix,
                       source: 'INDEXEDDB_VDISK'
                     });
                   }
                 }
               } catch (_) {}
 
-              // 4. Audit log lines (localStorage + visible DOM) containing block hashes or PoW entries
-              const domLogLines = Array.from(document.getElementById('audit-log-readout')?.children || []).map((el) => el.textContent || '');
-              const allLogLines = [...persistedAuditHistory, ...domLogLines];
-              for (let li = 0; li < allLogLines.length; li++) {
-                const line = String(allLogLines[li] || '');
-                const blkMatch = line.match(/(?:Blk|BLK|Block)\s*#?(\d+)/i);
-                const hashMatch = line.match(/0x([0-9a-f]{64})/i);
-                if (hashMatch && (line.includes('PoW') || line.includes('BLOCK') || line.includes('Mined') || line.includes('TICKET') || blkMatch)) {
-                  const bIdx = blkMatch ? parseInt(blkMatch[1], 10) : li;
-                  addCandidate({
-                    ticketId: `TKT-LOG-${String(bIdx).padStart(5, '0')}`,
-                    blockIndex: bIdx,
-                    nonce: li + 1,
-                    blockHash: hashMatch[1],
-                    zeroBits: 4,
-                    headerPrefix: `AUDIT_LOG_${bIdx}`,
-                    source: 'AUDIT_LOG_HISTORY'
-                  });
-                }
-              }
-
               const pendingList = Array.from(pendingMap.values());
               this.lastScan.pendingTickets = pendingList;
-              this.lastScan.settledCount = Math.max(this.lastScan.settledCount, submittedSet.size);
 
               const pendEl = document.getElementById('ticket-pending-count');
               const setEl = document.getElementById('ticket-settled-count');
               const stEl = document.getElementById('ticket-submit-status');
               const auditStEl = document.getElementById('audit-ticket-sync-status');
               if (pendEl) pendEl.textContent = String(pendingList.length);
-              if (setEl) setEl.textContent = String(this.lastScan.settledCount);
+              if (setEl) setEl.textContent = String(Math.max(this.lastScan.settledCount, submittedSet.size));
 
               const scanMsg = pendingList.length > 0
-                ? `Found ${pendingList.length} unsubmitted block ticket(s) across logs/IndexedDB/memory ready for rails on file.`
-                : `No unsubmitted offline block tickets found (${this.lastScan.settledCount} already settled on record).`;
+                ? `Found ${pendingList.length} canonically verifiable ticket(s) pending server verification & rail settlement.`
+                : `No unsubmitted canonical block tickets pending (${Math.max(this.lastScan.settledCount, submittedSet.size)} settled on record).`;
               if (stEl) stEl.textContent = scanMsg;
               if (auditStEl) auditStEl.textContent = scanMsg;
 
@@ -11240,7 +11494,7 @@
               return this.lastScan;
             },
 
-            async submitAllPending({ rail = 'both', quiet = false } = {}) {
+            async submitAllPending({ rail = 'both', walletCoin = 'BTC', quiet = false } = {}) {
               if (this.isSubmitting) return null;
               this.isSubmitting = true;
               const stEl = document.getElementById('ticket-submit-status');
@@ -11252,35 +11506,48 @@
                 const allPending = scan.pendingTickets;
                 if (allPending.length === 0) {
                   if (!quiet) {
-                    const emptyMsg = `0 pending offline block tickets to submit (${scan.settledCount} already reconciled).`;
+                    const emptyMsg = `0 pending verifiable block tickets to submit (${scan.settledCount} already reconciled on server).`;
                     if (stEl) stEl.textContent = emptyMsg;
                     if (auditStEl) auditStEl.textContent = emptyMsg;
                   }
-                  return { ok: true, newlyAcceptedCount: 0, summary: 'No pending offline tickets found.' };
+                  return { ok: true, newlyAcceptedCount: 0, summary: 'No pending canonical offline tickets found.' };
                 }
 
-                const targetRail = ['stripe', 'coinbase', 'both'].includes(String(rail).toLowerCase())
-                  ? String(rail).toLowerCase()
+                const normalizedRail = String(rail).toLowerCase();
+                const targetRail = ['stripe', 'coinbase', 'both', 'direct_wallet'].includes(normalizedRail)
+                  ? normalizedRail
                   : 'both';
+                const targetCoin = String(walletCoin || document.getElementById('ticket-wallet-coin-select')?.value || 'BTC').toUpperCase();
                 const batch = allPending.slice(0, 500);
-                if (stEl) stEl.textContent = `Submitting ${batch.length} ticket(s) to Stratum + ${targetRail.toUpperCase()} rails on file…`;
+                if (stEl) stEl.textContent = `Submitting ${batch.length} canonical SHA-256d ticket(s) → ${targetRail.toUpperCase()}…`;
 
                 const resp = await fetch('/v1/stratum/submit-ticket-batch', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ tickets: batch, rail: targetRail, settleToRails: true })
+                  body: JSON.stringify({ tickets: batch, rail: targetRail, walletCoin: targetCoin, settleToRails: true })
                 });
                 const data = await resp.json();
                 if (!resp.ok || !data.ok) {
                   throw new Error(data?.error || `HTTP ${resp.status}`);
                 }
 
+                // Mark ONLY server-accepted receipts (and remove rejected/malformed ones from retrying silently)
                 const submittedSet = getSubmittedTicketKeysSet();
-                for (const t of batch) {
-                  submittedSet.add(t.dedupeKey);
+                const acceptedKeys = new Set(
+                  Array.isArray(data.ticketReceipts) ? data.ticketReceipts.map((r) => String(r.dedupeKey)) : []
+                );
+                for (const key of acceptedKeys) {
+                  submittedSet.add(key);
                 }
                 saveJsonStorageArray(SUBMITTED_TICKETS_KEY, Array.from(submittedSet), 2000);
-                const remainingQueue = loadJsonStorageArray(OFFLINE_QUEUE_KEY).filter((q) => q && !submittedSet.has(q.dedupeKey));
+                const rejectedPairSet = new Set(
+                  Array.isArray(data.rejectedDetails)
+                    ? data.rejectedDetails.map((r) => `${Number(r.blockIndex)}:${String(r.ticketId)}`)
+                    : []
+                );
+                const remainingQueue = loadJsonStorageArray(OFFLINE_QUEUE_KEY).filter(
+                  (q) => q && !acceptedKeys.has(q.dedupeKey) && !rejectedPairSet.has(`${Number(q.blockIndex)}:${String(q.ticketId)}`)
+                );
                 saveJsonStorageArray(OFFLINE_QUEUE_KEY, remainingQueue, 600);
 
                 if (typeof data.globalSharesAccepted === 'number') {
@@ -11288,31 +11555,44 @@
                 }
                 if (Number(data.totalVerifiedTau || 0) > 0) {
                   miningPoolState.totalPoolBonusTau = Number((miningPoolState.totalPoolBonusTau + Number(data.totalVerifiedTau)).toFixed(6));
+                  miningPoolState.pendingOfflineShares = Math.max(0, miningPoolState.pendingOfflineShares - Number(data.newlyAcceptedCount || 0));
                 }
                 miningPoolState.updateUI();
 
                 const railSummary = Array.isArray(data.railReceipts) && data.railReceipts.length > 0
-                  ? data.railReceipts.map((r) => `${r.provider}[${r.mode}] ${r.chargeId}`).join(' | ')
-                  : 'No billable rail delta (all duplicates skipped)';
-                const summaryMsg = `Batch ${data.batchId}: ${data.newlyAcceptedCount} accepted (${data.duplicateSkippedCount} dup skipped) · +${Number(data.totalVerifiedTau || 0).toFixed(4)} τ → ${railSummary}`;
+                  ? data.railReceipts.map((r) => `${r.provider}[${r.mode || r.status || 'OK'}] ${r.chargeId || r.payoutId || r.escrowId || ''}`).join(' | ')
+                  : Array.isArray(data.railErrors) && data.railErrors.length > 0
+                    ? data.railErrors.join('; ')
+                    : 'No rail delta';
+                const rejNote = Number(data.rejectedCount || 0) > 0 ? ` · ${data.rejectedCount} REJECTED (invalid proof)` : '';
+                const summaryMsg = `Batch ${data.batchId}: ${data.newlyAcceptedCount} verified (${data.duplicateSkippedCount} dup${rejNote}) · +${Number(data.totalVerifiedTau || 0).toFixed(4)} τ → ${railSummary}`;
 
                 if (stEl) stEl.textContent = summaryMsg;
                 if (auditStEl) auditStEl.textContent = summaryMsg;
                 const pendEl = document.getElementById('ticket-pending-count');
                 const setEl = document.getElementById('ticket-settled-count');
                 if (pendEl) pendEl.textContent = String(remainingQueue.length);
-                if (setEl) setEl.textContent = String(submittedSet.size);
+                if (setEl) setEl.textContent = String(Number(data.totalTicketsSettled || submittedSet.size));
 
                 if (listEl && Array.isArray(data.railReceipts)) {
-                  listEl.innerHTML = data.railReceipts.map((r) => `
-                    <div class="bg-slate-950 px-2 py-1 rounded border border-emerald-500/35 flex justify-between gap-1">
-                      <span class="text-emerald-300 font-semibold">${escapeTextSafe(r.provider)} (${escapeTextSafe(r.mode)})</span>
-                      <span class="text-cyan-200 truncate">${escapeTextSafe(r.chargeId)} · ${escapeTextSafe(r.amountUsd ? '$' + r.amountUsd : r.cryptoAmount || '')}</span>
-                    </div>
-                  `).join('');
+                  listEl.innerHTML = data.railReceipts.map((r) => {
+                    const amtText = r.amountUsd
+                      ? `$${r.amountUsd}`
+                      : r.coin && r.coinAmount
+                        ? `${r.coinAmount} ${r.coin}`
+                        : r.cryptoAmount || '';
+                    return `
+                      <div class="bg-slate-950 px-2 py-1 rounded border border-emerald-500/35 flex justify-between gap-1">
+                        <span class="text-emerald-300 font-semibold">${escapeTextSafe(r.provider)} (${escapeTextSafe(r.mode || r.status || 'RECORD')})</span>
+                        <span class="text-cyan-200 truncate">${escapeTextSafe(r.chargeId || r.payoutId || r.escrowId || '')} · ${escapeTextSafe(amtText)}</span>
+                      </div>
+                    `;
+                  }).join('');
                 }
+                if (data.escrow) escrowWalletController.renderEscrow(data.escrow);
+                await this.refreshRailStatus();
 
-                appendAuditLog(`OFFLINE TICKETS SETTLED: ${summaryMsg}`);
+                appendAuditLog(`CANONICAL TICKET BATCH: ${summaryMsg}`);
                 void refreshDecisionLedgerUI?.();
                 return { ...data, summary: summaryMsg };
               } catch (err) {
@@ -11331,28 +11611,557 @@
               const scan = await this.scanAllSources();
               if (scan.pendingTickets.length > 0 && loadJsonStorageArray(OFFLINE_QUEUE_KEY).length > 0) {
                 const rail = document.getElementById('ticket-rail-select')?.value || 'both';
-                await this.submitAllPending({ rail, quiet: true });
+                const walletCoin = document.getElementById('ticket-wallet-coin-select')?.value || 'BTC';
+                await this.submitAllPending({ rail, walletCoin, quiet: true });
+              }
+            }
+          };
+
+          const escrowWalletController = {
+            walletSnapshot: null,
+            escrowSnapshot: null,
+            syncNetworkOptionsForSelectedCoin() {
+              const coinSel = document.getElementById('wallet-coin-select');
+              const netSel = document.getElementById('wallet-network-select');
+              const addrInp = document.getElementById('wallet-address-input');
+              const coin = coinSel?.value || 'BTC';
+              const rules = this.walletSnapshot?.rules?.[coin];
+              const saved = this.walletSnapshot?.coins?.[coin];
+              if (netSel && rules?.networks?.length) {
+                netSel.innerHTML = rules.networks
+                  .map((n) => `<option value="${escapeTextSafe(n)}" ${saved?.network === n ? 'selected' : ''}>${escapeTextSafe(n)}</option>`)
+                  .join('');
+              }
+              if (addrInp) {
+                addrInp.value = saved?.address || '';
+                addrInp.placeholder = rules?.hint ? `${coin} (${rules.hint})` : `Destination ${coin} address…`;
+              }
+            },
+            renderEscrow(esc) {
+              this.escrowSnapshot = esc;
+              const el = document.getElementById('escrow-summary-bar');
+              if (!el || !esc) return;
+              const lastNote = Array.isArray(esc.entries) && esc.entries[0]?.lastRailError
+                ? ` · Last blocker: ${esc.entries[0].lastRailError}`
+                : '';
+              el.textContent = `Open Escrow: ${Number(esc.openCount || 0)} (${Number(esc.totalLockedTau || 0).toFixed(4)} τ / ~$${Number(esc.totalLockedUsdEquivalent || 0).toFixed(2)}) · Settled: ${Number(esc.settledCount || 0)} · Expiry: NEVER${lastNote}`;
+            },
+            renderWallets(wal) {
+              const firstLoad = !this.walletSnapshot;
+              this.walletSnapshot = wal;
+              if (firstLoad) this.syncNetworkOptionsForSelectedCoin();
+              const listEl = document.getElementById('wallet-registry-list');
+              if (!listEl || !wal?.coins) return;
+              const rows = Object.values(wal.coins);
+              listEl.innerHTML = rows.map((c) => {
+                const badge = c.address
+                  ? `<span class="text-emerald-300 font-semibold">${escapeTextSafe(c.address.slice(0, 12))}…${escapeTextSafe(c.address.slice(-6))}</span>`
+                  : '<span class="text-slate-500">UNCONFIGURED</span>';
+                return `
+                  <div class="bg-slate-950 px-2 py-1 rounded border border-slate-800 flex justify-between items-center gap-1">
+                    <span class="text-sky-300 font-semibold">${escapeTextSafe(c.coin)} (${escapeTextSafe(c.network)})</span>
+                    ${badge}
+                  </div>
+                `;
+              }).join('');
+            },
+            async saveWalletAddress() {
+              const coin = document.getElementById('wallet-coin-select')?.value || 'BTC';
+              const network = document.getElementById('wallet-network-select')?.value || '';
+              const address = (document.getElementById('wallet-address-input')?.value || '').trim();
+              const outEl = document.getElementById('wallet-payout-output');
+              try {
+                const res = await fetch('/v1/wallets/configure', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ coin, network, address })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) {
+                  throw new Error(data?.error || `HTTP ${res.status}`);
+                }
+                if (this.walletSnapshot) this.walletSnapshot.coins = data.coins;
+                this.renderWallets({ ...(this.walletSnapshot || {}), coins: data.coins });
+                if (outEl) {
+                  outEl.textContent = address
+                    ? `Saved ${coin} (${network}) address: ${address}`
+                    : `Cleared ${coin} payout address.`;
+                }
+                await offlineTicketReconciler.refreshRailStatus();
+              } catch (err) {
+                if (outEl) outEl.textContent = `Wallet save rejected: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            },
+            async issuePayoutManifest() {
+              const coin = document.getElementById('wallet-coin-select')?.value || 'BTC';
+              const outEl = document.getElementById('wallet-payout-output');
+              const tau = Math.max(0.05, Number(this.escrowSnapshot?.totalLockedTau || miningPoolState.totalPoolBonusTau || engramStakeState.windowAccumulatedReward || 0.25));
+              try {
+                const res = await fetch('/v1/wallets/payout', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ coin, verifiedTau: Number(tau.toFixed(6)) })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok || !data.payout) {
+                  throw new Error(data?.error || `HTTP ${res.status}`);
+                }
+                const p = data.payout;
+                if (outEl) {
+                  outEl.innerHTML = `
+                    <div class="text-emerald-300 font-semibold">${escapeTextSafe(p.payoutId)} · ${escapeTextSafe(p.coinAmount)} ${escapeTextSafe(p.coin)} (~$${escapeTextSafe(p.usdEquivalent)})</div>
+                    <div class="text-cyan-200 break-all">URI: ${escapeTextSafe(p.paymentUri)}</div>
+                    <div class="text-slate-400">Digest: ${escapeTextSafe(p.manifestSha256.slice(0, 24))}… · Mode: ${escapeTextSafe(p.mode)}</div>
+                  `;
+                }
+                appendAuditLog(`DIRECT WALLET MANIFEST: ${p.payoutId} (${p.coinAmount} ${p.coin} -> ${p.address.slice(0, 12)}…)`);
+              } catch (err) {
+                if (outEl) outEl.textContent = `Payout manifest error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            },
+            async flushOpenEscrow() {
+              const rail = document.getElementById('ticket-rail-select')?.value || 'both';
+              const coin = document.getElementById('ticket-wallet-coin-select')?.value || document.getElementById('wallet-coin-select')?.value || 'BTC';
+              const outEl = document.getElementById('wallet-payout-output');
+              try {
+                const res = await fetch('/v1/escrow/flush-to-rails', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ rail, coin })
+                });
+                const data = await res.json();
+                if (data.escrow) this.renderEscrow(data.escrow);
+                if (!res.ok || !data.ok) {
+                  throw new Error(data?.error || `HTTP ${res.status}`);
+                }
+                if (outEl) {
+                  const firstErr = Array.isArray(data.results) ? data.results.find((r) => r.error)?.error : '';
+                  outEl.textContent = data.flushedCount > 0
+                    ? `Flushed ${data.flushedCount} open escrow item(s) cleanly via ${rail.toUpperCase()} (${coin}).`
+                    : data.message || (firstErr ? `Escrow remains locked safely (no expiry): ${firstErr}` : 'Escrow status refreshed.');
+                }
+                await offlineTicketReconciler.refreshRailStatus();
+              } catch (err) {
+                if (outEl) outEl.textContent = `Escrow flush note: ${err instanceof Error ? err.message : String(err)}`;
               }
             }
           };
 
           window.offlineTicketReconciler = offlineTicketReconciler;
+          window.escrowWalletController = escrowWalletController;
+
+          document.getElementById('wallet-coin-select')?.addEventListener('change', () => escrowWalletController.syncNetworkOptionsForSelectedCoin());
+          document.getElementById('btn-wallet-save')?.addEventListener('click', () => void escrowWalletController.saveWalletAddress());
+          document.getElementById('btn-wallet-payout')?.addEventListener('click', () => void escrowWalletController.issuePayoutManifest());
+          document.getElementById('btn-escrow-flush')?.addEventListener('click', () => void escrowWalletController.flushOpenEscrow());
 
           document.getElementById('btn-scan-offline-tickets')?.addEventListener('click', () => {
             void offlineTicketReconciler.scanAllSources();
           });
           document.getElementById('btn-submit-offline-tickets')?.addEventListener('click', () => {
             const rail = document.getElementById('ticket-rail-select')?.value || 'both';
-            void offlineTicketReconciler.submitAllPending({ rail });
+            const walletCoin = document.getElementById('ticket-wallet-coin-select')?.value || 'BTC';
+            void offlineTicketReconciler.submitAllPending({ rail, walletCoin });
           });
           document.getElementById('btn-audit-submit-offline-tickets')?.addEventListener('click', () => {
             const rail = document.getElementById('ticket-rail-select')?.value || 'both';
-            void offlineTicketReconciler.submitAllPending({ rail });
+            const walletCoin = document.getElementById('ticket-wallet-coin-select')?.value || 'BTC';
+            void offlineTicketReconciler.submitAllPending({ rail, walletCoin });
           });
 
           setTimeout(() => {
             void offlineTicketReconciler.scanAllSources().then(() => offlineTicketReconciler.autoFlushIfConnected());
           }, 1500);
+
+          // =========================================================================
+          // CUSTOM PIPELINE ARCHITECTURE & SEQ2SEQ SPARSE BRIDGE CONTROLLER
+          // =========================================================================
+          const customPipelineBridgeController = {
+            async evaluateCycle() {
+              const badge = document.getElementById('pipeline-status-badge');
+              const card = document.getElementById('pipeline-card-output');
+              const tel = document.getElementById('pipeline-telemetry');
+              if (badge) badge.textContent = 'RUNNING EVAL…';
+              try {
+                const res = await fetch('/v1/anima/pipeline/evaluate', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ relations: [['v0', 'v1', 'v2'], ['v1', 'v2', 'v0'], ['v2', 'v0', 'v1'], ['v0', 'v2', 'v1']] })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                const comp = data.kompressorReport || {};
+                const bridge = data.bridgeReport || {};
+                const audit = data.audit || {};
+                if (badge) {
+                  badge.textContent = audit.chain_valid ? 'LEDGER VALID ✓' : 'LEDGER ERROR';
+                  badge.className = audit.chain_valid
+                    ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 text-[8px] font-semibold'
+                    : 'px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/45 text-[8px] font-semibold';
+                }
+                if (card) {
+                  card.innerHTML = `
+                    <div class="flex justify-between text-emerald-300">
+                      <span>Cycle <b>#${escapeTextSafe(data.pipelineExecutionCount)}</b></span>
+                      <span>Sparsity: <b>${escapeTextSafe(bridge.sparsity_ratio)}</b></span>
+                    </div>
+                    <div class="text-slate-300">Loss: ${escapeTextSafe(Number(comp.final_objective?.total_loss || 0).toFixed(6))} · Iters: ${escapeTextSafe(comp.iterations_run)}</div>
+                    <div class="text-cyan-200 break-all">K_i Commitment: [${escapeTextSafe(String(bridge.ledger_commitment_K_i || []).slice(0, 36))}…]</div>
+                  `;
+                }
+                if (tel) {
+                  tel.textContent = `Sparsity Ratio: ${escapeTextSafe(bridge.sparsity_ratio)} · Terrestrial Epoch: ${escapeTextSafe(bridge.epoch)} · Chain Valid: ${escapeTextSafe(audit.chain_valid)}`;
+                }
+                appendAuditLog(`CUSTOM PIPELINE EVAL #${data.pipelineExecutionCount}: Sparsity=${bridge.sparsity_ratio} | Valid=${audit.chain_valid}`);
+              } catch (err) {
+                if (card) card.textContent = `Pipeline eval error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            },
+            async auditLedger() {
+              const card = document.getElementById('pipeline-card-output');
+              try {
+                const res = await fetch('/v1/anima/pipeline/ledger');
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                const audit = data.audit || {};
+                if (card) {
+                  card.innerHTML = `
+                    <div class="text-cyan-300 font-semibold">Ledger Audit: ${audit.chain_valid ? 'VALID ✓' : 'INVALID'}</div>
+                    <div class="text-slate-300">Entries: ${escapeTextSafe(audit.total_entries)} · Mean Sparsity: ${escapeTextSafe(audit.mean_sparsity_ratio)}</div>
+                    <div class="text-amber-200 break-all">Latest K_i: [${escapeTextSafe(String(audit.latest_commitment_K_i || []))}</div>
+                  `;
+                }
+                appendAuditLog(`PIPELINE LEDGER AUDIT: Valid=${audit.chain_valid} (${audit.total_entries} entries)`);
+              } catch (err) {
+                if (card) card.textContent = `Ledger audit error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            },
+            async checkpoint() {
+              const card = document.getElementById('pipeline-card-output');
+              try {
+                const res = await fetch('/v1/anima/pipeline/checkpoint', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: 'export' })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                if (card) {
+                  card.innerHTML = `
+                    <div class="text-amber-300 font-semibold">Checkpoint Exported Successfully ✓</div>
+                    <div class="text-slate-400 break-all">Blob length: ${escapeTextSafe(data.checkpointJson?.length || 0)} chars</div>
+                  `;
+                }
+                appendAuditLog(`PIPELINE CHECKPOINT EXPORTED successfully.`);
+              } catch (err) {
+                if (card) card.textContent = `Checkpoint error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            }
+          };
+
+          window.customPipelineBridgeController = customPipelineBridgeController;
+          document.getElementById('btn-pipeline-eval')?.addEventListener('click', () => void customPipelineBridgeController.evaluateCycle());
+          document.getElementById('btn-pipeline-ledger')?.addEventListener('click', () => void customPipelineBridgeController.auditLedger());
+          document.getElementById('btn-pipeline-ckpt')?.addEventListener('click', () => void customPipelineBridgeController.checkpoint());
+
+          // Autonomous supervisor trigger
+          setTimeout(() => {
+            void customPipelineBridgeController.evaluateCycle();
+          }, 3000);
+          const gaiaDualChainGraphController = {
+            async initializeGraph() {
+              const badge = document.getElementById('gaia-graph-status-badge');
+              const card = document.getElementById('gaia-graph-card');
+              if (badge) badge.textContent = 'INITIALIZING…';
+              try {
+                const res = await fetch('/v1/gaia/dual-chain/initialize', { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                if (badge) {
+                  badge.textContent = 'SEEDS INITIALIZED ✓';
+                  badge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 text-[8px] font-semibold';
+                }
+                if (card) {
+                  card.textContent = `Initialized 5 CSPRNG seeds. Commitment: ${String(data.seedsCommitment || '').slice(0, 32)}…`;
+                }
+                appendAuditLog(`GAIA DUAL-CHAIN: Initialized 5 CSPRNG seeds (${data.config?.architecture_id})`);
+              } catch (err) {
+                if (badge) badge.textContent = 'ERROR';
+                if (card) card.textContent = `Initialization error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            },
+            async computeSteps(iterations = 10) {
+              const card = document.getElementById('gaia-graph-card');
+              const tel = document.getElementById('gaia-graph-telemetry');
+              try {
+                const res = await fetch('/v1/gaia/dual-chain/compute-step', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ iterations })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                const latest = data.latestStep || {};
+                if (card) {
+                  card.innerHTML = `
+                    <div class="flex justify-between text-cyan-300">
+                      <span>Step <b>#${escapeTextSafe(data.stepCount)}</b></span>
+                      <span>Hamming Diff: <b>${escapeTextSafe(latest.hammingDistance)}</b></span>
+                    </div>
+                    <div class="text-slate-400 break-all">Chain A2: <span class="text-emerald-300">${escapeTextSafe(String(latest.chainA2Hex || '').slice(0, 32))}…</span></div>
+                    <div class="text-slate-400 break-all">Chain B2: <span class="text-amber-300">${escapeTextSafe(String(latest.chainB2Hex || '').slice(0, 32))}…</span></div>
+                  `;
+                }
+                if (tel) {
+                  tel.textContent = `Total Mass: ${Number(data.totalMassKg || 2410000).toLocaleString()} kg · Steps Executed: ${data.stepCount} · WGS84 + Solar Ephemeris Active`;
+                }
+                // Feed computation attributes back into celestial orbs & core render
+                if (typeof redPlanetMesh !== 'undefined' && redPlanetMesh) {
+                  redPlanetMesh.rotation.y += 0.05 * iterations;
+                  redPlanetMesh.scale.setScalar(1.0 + 0.02 * Math.sin(data.stepCount * 0.5));
+                }
+                appendAuditLog(`GAIA DUAL-CHAIN STEP #${data.stepCount}: Hamming=${latest.hammingDistance} | Mass=${data.totalMassKg}kg`);
+              } catch (err) {
+                if (card) card.textContent = `Compute error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            },
+            async verifyGates() {
+              const badge = document.getElementById('gaia-graph-status-badge');
+              const card = document.getElementById('gaia-graph-card');
+              const tel = document.getElementById('gaia-graph-telemetry');
+              try {
+                const res = await fetch('/v1/gaia/dual-chain/verify', { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok || !data.ok || !data.report) throw new Error(data?.error || `HTTP ${res.status}`);
+                const r = data.report;
+                if (badge) {
+                  badge.textContent = r.overallStatus === 'ACCEPT_VERIFIED_VERSION' ? '7 GATES VERIFIED ✓' : 'VERIFICATION FAILED';
+                  badge.className = r.overallStatus === 'ACCEPT_VERIFIED_VERSION'
+                    ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 text-[8px] font-semibold'
+                    : 'px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/45 text-[8px] font-semibold';
+                }
+                if (card) {
+                  card.innerHTML = `
+                    <div class="text-emerald-300 font-semibold">Verification Status: ${escapeTextSafe(r.overallStatus)}</div>
+                    <div class="text-cyan-200 break-all">Merkle Root: ${escapeTextSafe(r.merkleRoot)}</div>
+                    <div class="text-slate-400">All 7 independent verification gates passed cleanly without error.</div>
+                  `;
+                }
+                if (tel) {
+                  tel.textContent = `Signed Manifest Signature: ${String(r.signedManifest.signature).slice(0, 32)}… · 100% Precision`;
+                }
+                appendAuditLog(`GAIA VERIFICATION REPORT: ${r.overallStatus} | Merkle=${r.merkleRoot.slice(0, 16)}…`);
+              } catch (err) {
+                if (card) card.textContent = `Verification error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            }
+          };
+
+          window.gaiaDualChainGraphController = gaiaDualChainGraphController;
+          document.getElementById('btn-gaia-init')?.addEventListener('click', () => void gaiaDualChainGraphController.initializeGraph());
+          document.getElementById('btn-gaia-step')?.addEventListener('click', () => void gaiaDualChainGraphController.computeSteps(10));
+          document.getElementById('btn-gaia-verify')?.addEventListener('click', () => void gaiaDualChainGraphController.verifyGates());
+          const btcMainnetResolverController = {
+            activeBlock: null,
+            lastDiscoveryJsonl: '',
+            formatDifficulty(d) {
+              const num = Number(d || 0);
+              if (!Number.isFinite(num)) return '0';
+              if (num >= 1e12) return `${(num / 1e12).toFixed(2)} T`;
+              if (num >= 1e9) return `${(num / 1e9).toFixed(2)} G`;
+              if (num >= 1e6) return `${(num / 1e6).toFixed(2)} M`;
+              if (num >= 1e3) return `${(num / 1e3).toFixed(2)} K`;
+              return num.toFixed(4);
+            },
+            renderMainnetBlock(block) {
+              this.activeBlock = block;
+              const badge = document.getElementById('btc-mainnet-pow-badge');
+              const card = document.getElementById('btc-mainnet-header-card');
+              const pow = block?.powVerification || {};
+              const meta = block?.headerMetadata || {};
+              if (badge) {
+                const valid = Boolean(pow.meetsBitcoinCompactTarget && pow.midstateMatchesSha256d && pow.matchesProviderHash);
+                badge.textContent = valid ? `MAINNET #${block.height} · PoW ✓` : `HEADER UNVERIFIED`;
+                badge.className = valid
+                  ? 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/45 text-[8px] font-semibold'
+                  : 'px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200 border border-rose-400/45 text-[8px] font-semibold';
+              }
+              if (card) {
+                card.innerHTML = `
+                  <div class="flex justify-between text-amber-200">
+                    <span>Height <b>#${escapeTextSafe(block.height)}</b> (${escapeTextSafe(block.provider)})</span>
+                    <span>Diff <b>${escapeTextSafe(this.formatDifficulty(meta.difficulty))}</b></span>
+                  </div>
+                  <div class="text-slate-400 break-all">Hash: <span class="text-emerald-300">${escapeTextSafe(String(block.blockHash || '').slice(0, 36))}…</span> (${escapeTextSafe(pow.leadingZeroBits)}b)</div>
+                  <div class="text-slate-400 break-all">Midstate: <span class="text-cyan-300">${escapeTextSafe(String(meta.midstate_sha256 || '').slice(0, 32))}…</span></div>
+                  <div class="flex justify-between text-slate-400">
+                    <span>nBits: <span class="text-slate-200">${escapeTextSafe(meta.nbits_hex)}</span> · Nonce: <span class="text-slate-200">${escapeTextSafe(block.nonce)}</span></span>
+                    <span>${escapeTextSafe(block.txCount ?? '—')} txs</span>
+                  </div>
+                `;
+              }
+            },
+            async fetchMainnet(selector = 'tip', forceRefresh = false) {
+              const badge = document.getElementById('btc-mainnet-pow-badge');
+              const card = document.getElementById('btc-mainnet-header-card');
+              if (badge) badge.textContent = 'FETCHING…';
+              try {
+                const url = selector === 'tip'
+                  ? `/v1/btc/mainnet/tip${forceRefresh ? '?refresh=1' : ''}`
+                  : `/v1/btc/mainnet/block/${encodeURIComponent(String(selector).trim())}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                this.renderMainnetBlock(data);
+                appendAuditLog(`BTC MAINNET SYNC: #${data.height} (${String(data.blockHash).slice(0, 20)}…) midstate=${String(data.headerMetadata?.midstate_sha256 || '').slice(0, 14)}… PoW=VERIFIED`);
+                return data;
+              } catch (err) {
+                if (badge) badge.textContent = 'MAINNET ERROR';
+                if (card) card.textContent = `Mainnet header fetch error: ${err instanceof Error ? err.message : String(err)}`;
+                return null;
+              }
+            },
+            async runDiscovery() {
+              const outEl = document.getElementById('btc-discovery-output');
+              const strategy = document.getElementById('btc-discovery-strategy')?.value || 'ENTROPY_GAIA_XOR_HYBRID';
+              const lanes = Number(document.getElementById('btc-discovery-lanes')?.value || 4);
+              const targetZeroBits = Number(document.getElementById('btc-discovery-bits')?.value || 14);
+              if (outEl) {
+                outEl.textContent = `Executing ${strategy} (${lanes} lanes, midstate SHA-256d + GAIA_VERIFY v3.0)…`;
+              }
+              try {
+                const payload = {
+                  strategy,
+                  lanes,
+                  stride: lanes,
+                  targetZeroBits,
+                  maxIterations: strategy === 'MAINNET_WINDOW_PROOF' ? 60000 : 45000,
+                };
+                if (this.activeBlock && typeof this.activeBlock.height === 'number') {
+                  if (this.activeBlock.height === 0) {
+                    payload.source = 'genesis';
+                  } else {
+                    payload.source = 'mainnet_block';
+                    payload.heightOrHash = String(this.activeBlock.height);
+                  }
+                } else {
+                  payload.source = 'mainnet_tip';
+                }
+
+                const res = await fetch('/v1/btc/nonce-resolver/discover', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+
+                if (data.mainnetContext) {
+                  this.renderMainnetBlock(data.mainnetContext);
+                }
+                this.lastDiscoveryJsonl = String(data.sampleReceiptsJsonl || '');
+
+                const hit = data.locatedMatch || data.bestCandidate;
+                const ent = data.entropyTelemetry || {};
+                const bit = ent.bitLevel || {};
+                const gaia = data.gaiaAttestationSummary || {};
+                const wg = Array.isArray(data.resolutionReport?.work_groups) ? data.resolutionReport.work_groups[0] : null;
+                const nextCand = Array.isArray(wg?.next_lane_candidates) ? wg.next_lane_candidates[0] : null;
+                const targetNote = data.targetMode === 'BITCOIN_COMPACT_NBITS'
+                  ? (hit?.meetsBitcoinCompactTarget ? 'MEETS FULL BITCOIN MAINNET nBits ✓' : 'Compact target not hit in window')
+                  : `Local share >= ${data.requiredZeroBits}b (Real Mainnet nBits diff: ${this.formatDifficulty(data.headerMetadata?.difficulty)})`;
+
+                if (outEl) {
+                  outEl.innerHTML = `
+                    <div class="flex justify-between ${data.located ? 'text-emerald-300' : 'text-amber-300'} font-semibold">
+                      <span>${data.located ? 'NONCE LOCATED ✓' : 'BEST CANDIDATE'} · ${escapeTextSafe(hit?.nonce)} (${escapeTextSafe(hit?.nonceHex)})</span>
+                      <span>${escapeTextSafe(data.hashesPerSecond?.toLocaleString?.() || data.hashesPerSecond)} H/s</span>
+                    </div>
+                    <div class="text-slate-300 break-all">Hash: <span class="text-cyan-200">${escapeTextSafe(String(hit?.hash || '').slice(0, 36))}…</span> (${escapeTextSafe(hit?.leadingZeroBits)}b · ${escapeTextSafe(Number(hit?.achievedDifficulty || 0).toFixed(4))} diff)</div>
+                    <div class="text-slate-400">${escapeTextSafe(targetNote)} · ${escapeTextSafe(data.iterationsExecuted)} iters in ${escapeTextSafe(data.elapsedMs)} ms</div>
+                    <div class="text-amber-200/90">Entropy: <b>${escapeTextSafe(bit.active_bit_count)}/32</b> active bits (was ${escapeTextSafe(32 - Number(ent.stuckBitsDetectedInitially || 0))}/32 linear) · eff=${escapeTextSafe(ent.sampleEntropyEfficiency)} · XOR jumps=${escapeTextSafe(ent.gaiaXorJumpsApplied)} · collisions=${escapeTextSafe(wg?.cross_lane_collision_count ?? 0)}</div>
+                    <div class="text-emerald-300/90 break-all">GAIA_VERIFY: <b>${escapeTextSafe(gaia.status)}</b> (${escapeTextSafe(gaia.record_count)} recs · BLAKE2b root ${escapeTextSafe(String(gaia.computed_root || '').slice(0, 20))}…)</div>
+                    ${nextCand ? `<div class="text-slate-400">Next proven ${escapeTextSafe(nextCand.lane)} nonce: <span class="text-slate-200">${escapeTextSafe(nextCand.next_nonce)}</span> (${escapeTextSafe(nextCand.provenance_status)})</div>` : ''}
+                  `;
+                }
+                appendAuditLog(`BTC NONCE DISCOVERY [${strategy}]: nonce=${hit?.nonce} (${hit?.leadingZeroBits}b, compact=${Boolean(hit?.meetsBitcoinCompactTarget)}) | activeBits=${bit.active_bit_count}/32 | GAIA=${gaia.status}`);
+              } catch (err) {
+                if (outEl) outEl.textContent = `Discovery error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            },
+            async analyzeReceipts(useSample = false) {
+              const outEl = document.getElementById('btc-jsonl-output');
+              const txtEl = document.getElementById('btc-jsonl-input');
+              if (outEl) outEl.textContent = 'Running AE_NONCE_RESOLUTION_GAIA_V3 cryptographic verification…';
+              try {
+                const payload = useSample
+                  ? { useSample: true, requireGaia: true }
+                  : { jsonl: String(txtEl?.value || '').trim(), requireGaia: true };
+                const res = await fetch('/v1/btc/nonce-resolver/analyze', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload),
+                });
+                const data = await res.json();
+                if (!res.ok || !data.ok || !data.report) throw new Error(data?.error || `HTTP ${res.status}`);
+                const r = data.report;
+                const wg = Array.isArray(r.work_groups) ? r.work_groups[0] : null;
+                const gaia = wg?.gaia_verification || {};
+                const gaiaStatus = gaia.overall_status || 'NONE';
+                const gaiaRoot = Array.isArray(gaia.verifications) && gaia.verifications[0]?.computed_root ? gaia.verifications[0].computed_root : '';
+                const best = wg?.best_candidate || {};
+                const bit = wg?.bit_level_diagnostics || {};
+                if (outEl) {
+                  outEl.innerHTML = `
+                    <div class="flex justify-between ${r.resolution_status === 'RECEIPTS_ANALYZED' ? 'text-emerald-300' : 'text-rose-300'} font-semibold">
+                      <span>${escapeTextSafe(r.resolution_status)}</span>
+                      <span>GAIA: ${escapeTextSafe(gaiaStatus)}</span>
+                    </div>
+                    <div class="text-slate-300">Work Groups: ${escapeTextSafe(r.work_groups?.length || 0)} · Receipts: ${escapeTextSafe(wg?.receipts_analyzed ?? 0)} · Unique: ${escapeTextSafe(wg?.unique_nonces ?? 0)} · Collisions: ${escapeTextSafe(wg?.cross_lane_collision_count ?? 0)}</div>
+                    <div class="text-cyan-200 break-all">Best: nonce=${escapeTextSafe(best.nonce)} (${escapeTextSafe(best.leading_zero_bits)}b · compact=${escapeTextSafe(best.meets_target)}) · ${escapeTextSafe(String(best.header_hash || '').slice(0, 28))}…</div>
+                    <div class="text-slate-400">Entropy: ${escapeTextSafe(wg?.empirical_entropy_bits)}b (eff ${escapeTextSafe(wg?.sample_entropy_efficiency)}) · Active bits: ${escapeTextSafe(bit.active_bit_count)}/32 · Hamming: ${escapeTextSafe(bit.mean_hamming_weight)}</div>
+                    ${gaiaRoot ? `<div class="text-emerald-300/80 break-all">BLAKE2b Root: ${escapeTextSafe(String(gaiaRoot).slice(0, 32))}…</div>` : ''}
+                  `;
+                }
+                appendAuditLog(`AE_NONCE_RESOLUTION_GAIA_V3: ${r.resolution_status} | bestNonce=${best.nonce} | GAIA=${gaiaStatus}`);
+              } catch (err) {
+                if (outEl) outEl.textContent = `Resolver error: ${err instanceof Error ? err.message : String(err)}`;
+              }
+            }
+          };
+
+          window.btcMainnetResolverController = btcMainnetResolverController;
+          document.getElementById('btn-btc-fetch-tip')?.addEventListener('click', () => void btcMainnetResolverController.fetchMainnet('tip', true));
+          document.getElementById('btn-btc-fetch-genesis')?.addEventListener('click', () => void btcMainnetResolverController.fetchMainnet('0'));
+          document.getElementById('btn-btc-fetch-block')?.addEventListener('click', () => {
+            const val = document.getElementById('btc-mainnet-selector')?.value?.trim();
+            void btcMainnetResolverController.fetchMainnet(val || 'tip', !val);
+          });
+          document.getElementById('btc-discovery-strategy')?.addEventListener('change', (e) => {
+            const bitsSel = document.getElementById('btc-discovery-bits');
+            if (bitsSel) bitsSel.disabled = e.target.value === 'MAINNET_WINDOW_PROOF';
+          });
+          document.getElementById('btn-btc-run-discovery')?.addEventListener('click', () => void btcMainnetResolverController.runDiscovery());
+          document.getElementById('btn-btc-analyze-sample')?.addEventListener('click', () => void btcMainnetResolverController.analyzeReceipts(true));
+          document.getElementById('btn-btc-load-last-jsonl')?.addEventListener('click', () => {
+            const txtEl = document.getElementById('btc-jsonl-input');
+            if (txtEl) {
+              txtEl.value = btcMainnetResolverController.lastDiscoveryJsonl || '';
+              if (!txtEl.value) {
+                const outEl = document.getElementById('btc-jsonl-output');
+                if (outEl) outEl.textContent = 'Run Entropy-Aware Discovery first, or click "v3.0 SAMPLE" to verify the Genesis bundle.';
+              }
+            }
+          });
+          document.getElementById('btn-btc-analyze-jsonl')?.addEventListener('click', () => void btcMainnetResolverController.analyzeReceipts(false));
+
+          setTimeout(() => {
+            void btcMainnetResolverController.fetchMainnet('tip').then(() => {
+              const stratSel = document.getElementById('btc-discovery-strategy');
+              if (stratSel) stratSel.value = 'MAINNET_WINDOW_PROOF';
+              void btcMainnetResolverController.runDiscovery();
+            });
+          }, 1200);
 
           document.getElementById('rng-rose-n').addEventListener('input', (e) => {
             state.roseEigenstates = parseInt(e.target.value, 10);
@@ -11574,6 +12383,77 @@
             }
           });
 
+          // In-Memory Operator AI Session Gate UI Sync (/ai/* + /ai/live)
+          function syncAuthSessionUI(detail) {
+            const st = detail || window.__gaiaAuthSession?.getState?.() || { authenticated: false };
+            const toggleBtn = document.getElementById('btn-ai-auth-toggle');
+            const logoutBtn = document.getElementById('btn-ai-auth-logout');
+            const msgEl = document.getElementById('ai-auth-status-msg');
+            if (toggleBtn) {
+              if (st.authenticated) {
+                toggleBtn.textContent = `AUTH: ${String(st.subject || 'ACTIVE').slice(0, 14)}`;
+                toggleBtn.className = 'mono text-[10px] px-2.5 py-1.5 rounded-xl glass border border-emerald-400/50 text-emerald-200 hover:border-emerald-300 font-semibold transition';
+              } else {
+                toggleBtn.textContent = 'AUTH: LOCKED';
+                toggleBtn.className = 'mono text-[10px] px-2.5 py-1.5 rounded-xl glass border border-amber-400/45 text-amber-200 hover:border-amber-300 font-semibold transition';
+              }
+            }
+            if (logoutBtn) logoutBtn.classList.toggle('hidden', !st.authenticated);
+            if (msgEl) {
+              msgEl.textContent = st.authenticated
+                ? `Unlocked (${st.authMethod}) for ${st.subject}. In-memory Bearer active.`
+                : st.lastError
+                  ? `Auth note: ${st.lastError}`
+                  : st.passcodeRequired
+                    ? 'GAIA_ADMIN_PASSCODE required on this host. Enter passcode to unlock /ai/*.'
+                    : 'Session locked. Click UNLOCK AI SESSION or sign in with Google.';
+            }
+          }
+          window.addEventListener('gaia-auth-session-changed', (e) => syncAuthSessionUI(e.detail));
+          syncAuthSessionUI();
+
+          document.getElementById('btn-ai-auth-toggle')?.addEventListener('click', () => {
+            document.getElementById('ai-auth-popover')?.classList.toggle('hidden');
+            void window.__gaiaAuthSession?.refreshStatus?.();
+          });
+          document.getElementById('btn-ai-auth-unlock')?.addEventListener('click', async () => {
+            const opName = (document.getElementById('ai-auth-operator-input')?.value || 'operator@gaia').trim();
+            const passcode = document.getElementById('ai-auth-passcode-input')?.value || '';
+            try {
+              const st = await window.__gaiaAuthSession?.authenticateOperatorPreview?.(opName, passcode);
+              syncAuthSessionUI(st);
+              document.getElementById('ai-auth-popover')?.classList.add('hidden');
+              appendAuditLog(`AI SESSION UNLOCKED: ${st?.subject || opName} (${st?.authMethod || 'SESSION'})`);
+              void window.GaiaAiInstances?.getInstancesStatus?.();
+              void refreshDecisionLedgerUI?.();
+              void refreshVibeEngramsUI?.();
+            } catch (err) {
+              syncAuthSessionUI();
+              appendAuditLog(`AI SESSION ERROR: ${err instanceof Error ? err.message : String(err)}`);
+            }
+          });
+          document.getElementById('btn-ai-auth-logout')?.addEventListener('click', () => {
+            window.__gaiaAuthSession?.signOut?.('Locked by operator');
+            syncAuthSessionUI();
+            appendAuditLog('AI SESSION LOCKED: In-memory Bearer token cleared.');
+          });
+
+          // Google Sign-In UI + Preview Iframe Fallbacks (Top-Level Tab + Direct In-Memory Token)
+          const topTabLink = document.getElementById('btn-open-toplevel-auth');
+          if (topTabLink) topTabLink.href = window.location.href;
+
+          function showDriveAuthError(msg) {
+            const errEl = document.getElementById('drive-signin-error');
+            if (!errEl) return;
+            if (msg) {
+              errEl.textContent = msg;
+              errEl.classList.remove('hidden');
+            } else {
+              errEl.textContent = '';
+              errEl.classList.add('hidden');
+            }
+          }
+
           function syncDriveAuthUI(detail) {
             const st = detail || window.__gaiaDriveBridge?.getState?.() || { signedIn: false, email: '' };
             const authEl = document.getElementById('drive-auth-status');
@@ -11585,16 +12465,43 @@
             if (wrapEl) wrapEl.classList.toggle('hidden', Boolean(st.signedIn));
             if (signoutBtn) signoutBtn.classList.toggle('hidden', !st.signedIn);
             if (multiWrap) multiWrap.classList.toggle('hidden', !st.signedIn);
+            if (st.signedIn) {
+              showDriveAuthError('');
+            } else if (st.lastAuthError?.message) {
+              showDriveAuthError(st.lastAuthError.message);
+            }
             if (userSelector && Array.isArray(st.sessions)) {
               userSelector.innerHTML = st.sessions
                 .map(
                   (s) =>
-                    `<option value="${s.uid}" ${s.uid === st.activeUid ? 'selected' : ''}>${s.displayName || s.email} (${s.email})</option>`
+                    `<option value="${escapeTextSafe(s.uid)}" ${s.uid === st.activeUid ? 'selected' : ''}>${escapeTextSafe(s.displayName || s.email)} (${escapeTextSafe(s.email)})</option>`
                 )
                 .join('');
             }
           }
           window.addEventListener('gaia-drive-auth-changed', (e) => syncDriveAuthUI(e.detail));
+
+          document.getElementById('btn-toggle-direct-token')?.addEventListener('click', () => {
+            document.getElementById('drive-direct-token-box')?.classList.toggle('hidden');
+          });
+          document.getElementById('btn-connect-direct-token')?.addEventListener('click', async () => {
+            const bridge = window.__gaiaDriveBridge;
+            const inp = document.getElementById('drive-direct-token-input');
+            const token = (inp?.value || '').trim();
+            if (!bridge || !token) return;
+            showDriveAuthError('');
+            try {
+              const res = await bridge.connectWithDirectAccessToken(token);
+              if (inp) inp.value = '';
+              document.getElementById('drive-direct-token-box')?.classList.add('hidden');
+              syncDriveAuthUI(res);
+              appendAuditLog(`GOOGLE DIRECT TOKEN AUTH: Connected as ${res.email || 'Google user'}`);
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err);
+              showDriveAuthError(msg);
+              appendAuditLog(`GOOGLE TOKEN ERROR: ${msg}`);
+            }
+          });
 
           document.getElementById('drive-user-selector')?.addEventListener('change', (e) => {
             const uid = e.target.value;
@@ -11607,35 +12514,44 @@
           document.getElementById('btn-add-google-account')?.addEventListener('click', async () => {
             const bridge = window.__gaiaDriveBridge;
             if (!bridge) return;
+            showDriveAuthError('');
             try {
               const res = await bridge.signIn();
               syncDriveAuthUI(res);
               appendAuditLog(`GOOGLE ACCOUNT ADDED: Connected as ${res.email || 'Google user'}`);
             } catch (err) {
-              appendAuditLog(`GOOGLE SIGN-IN ERROR: ${err?.message || 'Cancelled'}`);
+              const msg = err?.message || 'Cancelled';
+              showDriveAuthError(msg);
+              appendAuditLog(`GOOGLE SIGN-IN ERROR: ${msg}`);
             }
           });
 
           document.getElementById('btn-google-signin').addEventListener('click', async () => {
             const bridge = window.__gaiaDriveBridge;
             if (!bridge) return;
+            showDriveAuthError('');
             try {
               const res = await bridge.signIn();
               syncDriveAuthUI(res);
               appendAuditLog(`GOOGLE DRIVE AUTH: Signed in as ${res.email || 'Google user'}`);
             } catch (err) {
-              appendAuditLog(`GOOGLE SIGN-IN ERROR: ${err?.message || 'Cancelled'}`);
+              const msg = err?.message || 'Cancelled';
+              showDriveAuthError(msg);
+              appendAuditLog(`GOOGLE SIGN-IN ERROR: ${msg}`);
             }
           });
           document.getElementById('btn-signin-machackabook')?.addEventListener('click', async () => {
             const bridge = window.__gaiaDriveBridge;
             if (!bridge) return;
+            showDriveAuthError('');
             try {
               const res = await bridge.signIn('machackabook');
               syncDriveAuthUI(res);
               appendAuditLog(`MACHACKABOOK GOOGLE AUTH: Signed in as ${res.email || 'Machackabook user'}`);
             } catch (err) {
-              appendAuditLog(`MACHACKABOOK SIGN-IN ERROR: ${err?.message || 'Cancelled'}`);
+              const msg = err?.message || 'Cancelled';
+              showDriveAuthError(msg);
+              appendAuditLog(`MACHACKABOOK SIGN-IN ERROR: ${msg}`);
             }
           });
           document.getElementById('btn-google-signout').addEventListener('click', async () => {

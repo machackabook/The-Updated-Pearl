@@ -5,6 +5,8 @@
  * (No client-side GEMINI_API_KEY is ever held or transmitted.)
  */
 
+import { gaiaAuthSession } from './authSessionClient.ts';
+
 export type AiInstanceId =
   | 'GEMINI_STRATEGIST'
   | 'GEMINI_ARCHITECT'
@@ -92,7 +94,9 @@ class AiInstancesCoordinator {
     apiKeyConfigured: boolean;
     instances: AiInstanceInfo[];
   }> {
-    const res = await fetch('/ai/instances');
+    const res = await fetch('/ai/instances', {
+      headers: gaiaAuthSession.getAuthHeaders(),
+    });
     const data = (await res.json()) as {
       ok: boolean;
       model?: string;
@@ -124,7 +128,7 @@ class AiInstancesCoordinator {
   }): Promise<AiDispatchResponse> {
     const res = await fetch('/ai/dispatch', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(params),
     });
     const data = (await res.json()) as AiDispatchResponse;
@@ -145,7 +149,7 @@ class AiInstancesCoordinator {
   ): Promise<{ text: string; turns: number; latencyMs: number }> {
     const res = await fetch('/ai/stream', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(params),
     });
     if (!res.ok) {
@@ -218,7 +222,7 @@ class AiInstancesCoordinator {
   }> {
     const res = await fetch('/ai/handoff', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(params),
     });
     if (!res.ok) {
@@ -286,10 +290,10 @@ class AiInstancesCoordinator {
   ): Promise<AntigravityStreamResult> {
     const res = await fetch('/ai/antigravity', {
       method: 'POST',
-      headers: {
+      headers: gaiaAuthSession.getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
-      },
+      }),
       body: JSON.stringify({ ...params, stream: true }),
     });
     if (!res.ok) {
@@ -362,7 +366,7 @@ class AiInstancesCoordinator {
   }> {
     const res = await fetch('/ai/antigravity', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ ...params, stream: false }),
     });
     const data = (await res.json()) as {
@@ -382,7 +386,7 @@ class AiInstancesCoordinator {
   }
 
   public async listWrappers(): Promise<WrapperDefinition[]> {
-    const res = await fetch('/ai/wrappers');
+    const res = await fetch('/ai/wrappers', { headers: gaiaAuthSession.getAuthHeaders() });
     const data = (await res.json()) as { ok: boolean; wrappers?: WrapperDefinition[] };
     if (!res.ok || !data.ok) return [];
     return data.wrappers || [];
@@ -395,7 +399,7 @@ class AiInstancesCoordinator {
   }): Promise<WrapperTriggerResult> {
     const res = await fetch('/ai/wrappers/trigger', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(params),
     });
     const data = (await res.json()) as WrapperTriggerResult;
@@ -406,7 +410,7 @@ class AiInstancesCoordinator {
   }
 
   public async listVibeEngrams(): Promise<VibeEngramEntry[]> {
-    const res = await fetch('/ai/vibe-engrams');
+    const res = await fetch('/ai/vibe-engrams', { headers: gaiaAuthSession.getAuthHeaders() });
     const data = (await res.json()) as { ok: boolean; vibeEngrams?: VibeEngramEntry[] };
     return data.vibeEngrams || [];
   }
@@ -420,7 +424,7 @@ class AiInstancesCoordinator {
   }): Promise<VibeEngramEntry[]> {
     const res = await fetch('/ai/vibe-engrams', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(params),
     });
     const data = (await res.json()) as { ok: boolean; vibeEngrams?: VibeEngramEntry[]; error?: string };
@@ -431,7 +435,7 @@ class AiInstancesCoordinator {
   }
 
   public async listDecisionLedger(): Promise<DecisionLedgerRecord[]> {
-    const res = await fetch('/ai/decision-ledger');
+    const res = await fetch('/ai/decision-ledger', { headers: gaiaAuthSession.getAuthHeaders() });
     const data = (await res.json()) as { ok: boolean; records?: DecisionLedgerRecord[] };
     return data.records || [];
   }
@@ -445,7 +449,7 @@ class AiInstancesCoordinator {
   }): Promise<DecisionLedgerRecord[]> {
     const res = await fetch('/ai/decision-ledger', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(params),
     });
     const data = (await res.json()) as { ok: boolean; records?: DecisionLedgerRecord[] };
@@ -632,7 +636,7 @@ class AiInstancesCoordinator {
   }> {
     const res = await fetch('/ai/drive-synthesize', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(params),
     });
     const data = (await res.json()) as {
@@ -678,7 +682,7 @@ class AiInstancesCoordinator {
   public async resetInstance(instanceId: AiInstanceId): Promise<void> {
     const res = await fetch('/ai/reset', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ instanceId }),
     });
     if (!res.ok) {

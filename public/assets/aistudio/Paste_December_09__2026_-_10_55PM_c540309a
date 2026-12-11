@@ -1,0 +1,865 @@
+# Custom Pipeline Architecture & Seq2Seq Sparse Bridge (custom_pipeline_architecture.py)
+
+"""
+Anima / Terrestrial Mesh — Custom Pipeline Architecture & Seq2Seq Sparse Bridge
+
+Implements:
+  - CustomPipelineArchitecture:
+      * __init__
+      * hatchetchopman_routine (adaptive pruning / gradient & parameter trimming routine)
+      * _objective_function (regularized multi-channel structural reconstruction loss)
+      * kompressor_loop (iterative compression & sparse coordinate distillation loop)
+  - EncoderLSTM & DecoderLSTM:
+      * Pure-Python / NumPy-compatible sequence-to-sequence recurrent modules for
+        encoding sub-mesh relation sequences M_K = {(a,b)->c in M | a,b,c in V_K}
+        and decoding latent state trajectories.
+  - Seq2SeqSparseBridge:
+      * __init__
+      * forward
+      * append_ledger_entry (cryptographic SHA-256 4-word K_i = (b_{i,0..3}) state ledger)
+      * export_checkpoint
+      * import_checkpoint
+      * self_evaluate_state_history
+  - PipelineShell:
+      * __init__
+      * run_evaluation_cycle
+      * apply_growth_mechanics (dynamic hidden capacity & epoch progression scaling)
+
+Note: Uses only Python standard library modules (`math`, `json`, `hashlib`, `random`, `copy`)
+for zero-dependency deterministic execution."""
+import copyimport hashlibimport jsonimport mathimport randomfrom typing import Any, Dict, List, Optional, Sequence, Tuple
+
+# ============================================================================# Mathematical & Cryptographic Helpers (4-Tuple K_i & Matrix Primitives)# ============================================================================
+def _sigmoid(x: float) -> float:
+    if x >= 0:
+        z = math.exp(-min(x, 60.0))
+        return 1.0 / (1.0 + z)
+    z = math.exp(max(x, -60.0))
+    return z / (1.0 + z)
+
+def _tanh(x: float) -> float:
+    return math.tanh(max(-60.0, min(60.0, x)))
+
+def _matvec(mat: List[List[float]], vec: List[float], bias: Optional[List[float]] = None) -> List[float]:
+    out: List[float] = []
+    for i, row in enumerate(mat):
+        acc = bias[i] if bias is not None else 0.0
+        for w, v in zip(row, vec):
+            acc += w * v
+        out.append(acc)
+    return out
+
+def _vec_add(a: List[float], b: List[float]) -> List[float]:
+    return [x + y for x, y in zip(a, b)]
+
+def _vec_hadamard(a: List[float], b: List[float]) -> List[float]:
+    return [x * y for x, y in zip(a, b)]
+
+def _init_matrix(rows: int, cols: int, rng: random.Random, scale: float = 0.1) -> List[List[float]]:
+    return [[rng.uniform(-scale, scale) for _ in range(cols)] for _ in range(rows)]
+
+def _derive_k_i_words(payload: Dict[str, Any]) -> Tuple[str, Tuple[str, str, str, str]]:
+    """
+    Computes a SHA-256 digest over a canonical JSON payload and splits it into
+    four 64-bit hexadecimal words: K_i = (b_{i,0}, b_{i,1}, b_{i,2}, b_{i,3}).
+    """
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    words: Tuple[str, str, str, str] = (
+        digest[0:16],
+        digest[16:32],
+        digest[32:48],
+        digest[48:64],
+    )
+    return digest, words
+
+# ============================================================================# 1. CustomPipelineArchitecture# ============================================================================
+class CustomPipelineArchitecture:
+    """
+    Core optimization, pruning, and compression engine operating over sub-mesh
+    parameter tuples theta_K = (E_K, theta_enc, theta_pool, theta_dense) and
+    domain-closed relations M_K.
+    """
+
+    def __init__(
+        self,
+        sub_mesh_id: str,
+        embedding_dim: int = 8,
+        hidden_dim: int = 16,
+        channels: int = 4,
+        sparsity_threshold: float = 0.05,
+        l2_reg: float = 1e-3,
+        seed: int = 42,
+    ) -> None:
+        if embedding_dim <= 0 or hidden_dim <= 0 or channels <= 0:
+            raise ValueError("embedding_dim, hidden_dim, and channels must be positive integers.")
+        self.sub_mesh_id = sub_mesh_id
+        self.embedding_dim = embedding_dim
+        self.hidden_dim = hidden_dim
+        self.channels = channels
+        self.sparsity_threshold = sparsity_threshold
+        self.l2_reg = l2_reg
+        self._rng = random.Random(seed)
+
+        # Parameter tuple theta_K components
+        self.E_K: Dict[str, List[float]] = {}
+        self.theta_enc: List[List[float]] = _init_matrix(hidden_dim, embedding_dim * 3, self._rng)
+        self.theta_pool: List[List[float]] = _init_matrix(hidden_dim, hidden_dim, self._rng)
+        self.theta_dense: List[List[float]] = _init_matrix(channels, hidden_dim, self._rng)
+
+        self.pruned_parameter_count: int = 0
+        self.compression_history: List[Dict[str, Any]] = []
+
+    def register_vertices(self, vertices: Sequence[str]) -> None:
+        """Initializes entity embeddings E_K for vertices in V_K if not already present."""
+        for v in sorted(set(vertices)):
+            if v not in self.E_K:
+                self.E_K[v] = [self._rng.uniform(-0.25, 0.25) for _ in range(self.embedding_dim)]
+
+    def forward_triplet(self, a: str, b: str, c: str) -> List[float]:
+        """Projects a single in-domain relation (a, b) -> c through theta_K."""
+        if a not in self.E_K or b not in self.E_K or c not in self.E_K:
+            raise KeyError(f"Triplet ({a}, {b}, {c}) contains vertices outside V_K.")
+        concat = self.E_K[a] + self.E_K[b] + self.E_K[c]
+        enc = [max(0.0, x) for x in _matvec(self.theta_enc, concat)]
+        pooled = [max(0.0, x) for x in _matvec(self.theta_pool, enc)]
+        return _matvec(self.theta_dense, pooled)
+
+    def hatchetchopman_routine(
+        self,
+        magnitude_floor: Optional[float] = None,
+        decay_factor: float = 0.95,
+    ) -> Dict[str, Any]:
+        """
+        Hard-threshold structural pruning ('hatchet-chop') followed by soft magnitude
+        re-centering across (theta_enc, theta_pool, theta_dense).
+        Zeroes out sub-threshold synaptic weights to enforce sparse representation.
+        """
+        threshold = self.sparsity_threshold if magnitude_floor is None else magnitude_floor
+        chopped = 0
+        total = 0
+
+        def _prune_matrix(mat: List[List[float]]) -> None:
+            nonlocal chopped, total
+            for r in range(len(mat)):
+                for c in range(len(mat[r])):
+                    total += 1
+                    w = mat[r][c]
+                    if abs(w) < threshold:
+                        if w != 0.0:
+                            chopped += 1
+                        mat[r][c] = 0.0
+                    else:
+                        mat[r][c] = w * decay_factor
+
+        _prune_matrix(self.theta_enc)
+        _prune_matrix(self.theta_pool)
+        _prune_matrix(self.theta_dense)
+
+        self.pruned_parameter_count += chopped
+        non_zero = sum(
+            1
+            for mat in (self.theta_enc, self.theta_pool, self.theta_dense)
+            for row in mat
+            for val in row
+            if val != 0.0
+        )
+        return {
+            "routine": "hatchetchopman_routine",
+            "threshold_applied": threshold,
+            "weights_chopped_this_pass": chopped,
+            "total_weights": total,
+            "active_non_zero_weights": non_zero,
+            "density_ratio": round(non_zero / max(1, total), 6),
+        }
+
+    def _objective_function(
+        self,
+        relations: Sequence[Tuple[str, str, str]],
+        targets: Optional[Sequence[List[float]]] = None,
+    ) -> Dict[str, float]:
+        """
+        Evaluates the composite objective:
+          L = MSE_reconstruction + lambda_L2 * ||theta_K||_F^2 + lambda_L1 * ||theta_K||_1
+        """
+        if not relations:
+            return {"total_loss": 0.0, "reconstruction_loss": 0.0, "l2_penalty": 0.0, "l1_penalty": 0.0}
+
+        recon_loss = 0.0
+        for idx, (a, b, c) in enumerate(relations):
+            pred = self.forward_triplet(a, b, c)
+            target = targets[idx] if (targets is not None and idx < len(targets)) else [1.0] * self.channels
+            for p, t in zip(pred, target):
+                diff = p - t
+                recon_loss += diff * diff
+        recon_loss /= max(1, len(relations) * self.channels)
+
+        l2_sum = 0.0
+        l1_sum = 0.0
+        for mat in (self.theta_enc, self.theta_pool, self.theta_dense):
+            for row in mat:
+                for w in row:
+                    l2_sum += w * w
+                    l1_sum += abs(w)
+
+        l2_penalty = 0.5 * self.l2_reg * l2_sum
+        l1_penalty = 0.1 * self.l2_reg * l1_sum
+        total_loss = recon_loss + l2_penalty + l1_penalty
+
+        return {
+            "total_loss": total_loss,
+            "reconstruction_loss": recon_loss,
+            "l2_penalty": l2_penalty,
+            "l1_penalty": l1_penalty,
+        }
+
+    def kompressor_loop(
+        self,
+        relations: Sequence[Tuple[str, str, str]],
+        max_iterations: int = 5,
+        learning_rate: float = 0.02,
+        target_loss: float = 1e-3,
+    ) -> Dict[str, Any]:
+        """
+        Iterative optimization + sparse distillation loop:
+          1. Perturbative coordinate descent on theta_dense / theta_pool against _objective_function.
+          2. Periodic hatchetchopman_routine structural pruning.
+          3. Emits sparse coordinate tensor entries for downstream Seq2SeqSparseBridge.
+        """
+        if not relations:
+            return {
+                "iterations_run": 0,
+                "converged": True,
+                "final_objective": self._objective_function(relations),
+                "sparse_coordinates": [],
+            }
+
+        for a, b, c in relations:
+            self.register_vertices((a, b, c))
+
+        best_obj = self._objective_function(relations)
+        converged = best_obj["total_loss"] <= target_loss
+        iterations_run = 0
+
+        for step in range(1, max_iterations + 1):
+            if converged:
+                break
+            iterations_run = step
+
+            # Coordinate update on theta_dense rows to minimize _objective_function
+            for r in range(len(self.theta_dense)):
+                for c in range(len(self.theta_dense[r])):
+                    orig = self.theta_dense[r][c]
+                    self.theta_dense[r][c] = orig + learning_rate
+                    plus_obj = self._objective_function(relations)
+                    if plus_obj["total_loss"] < best_obj["total_loss"]:
+                        best_obj = plus_obj
+                        continue
+
+                    self.theta_dense[r][c] = orig - learning_rate
+                    minus_obj = self._objective_function(relations)
+                    if minus_obj["total_loss"] < best_obj["total_loss"]:
+                        best_obj = minus_obj
+                    else:
+                        self.theta_dense[r][c] = orig
+
+            # Apply pruning at every even compression step
+            prune_stats = None
+            if step % 2 == 0:
+                prune_stats = self.hatchetchopman_routine()
+                best_obj = self._objective_function(relations)
+
+            step_record = {
+                "iteration": step,
+                "total_loss": round(best_obj["total_loss"], 6),
+                "prune_stats": prune_stats,
+            }
+            self.compression_history.append(step_record)
+
+            if best_obj["total_loss"] <= target_loss:
+                converged = True
+
+        # Extract final sparse tensor coordinates (channel, a_idx, b_idx, c_idx, weight)
+        ordered_vertices = sorted(self.E_K.keys())
+        v_idx = {v: i for i, v in enumerate(ordered_vertices)}
+        sparse_coordinates: List[Dict[str, Any]] = []
+
+        for a, b, c in relations:
+            weights = self.forward_triplet(a, b, c)
+            for ch, w in enumerate(weights):
+                if abs(w) >= self.sparsity_threshold:
+                    sparse_coordinates.append({
+                        "channel": ch,
+                        "row_idx": v_idx[a],
+                        "col_idx": v_idx[b],
+                        "target_idx": v_idx[c],
+                        "tuple_K_i": [ch, v_idx[a], v_idx[b], v_idx[c]],
+                        "value": round(w, 6),
+                    })
+
+        return {
+            "iterations_run": iterations_run,
+            "converged": converged,
+            "final_objective": best_obj,
+            "sparse_coordinates": sparse_coordinates,
+        }
+
+# ============================================================================# 2. EncoderLSTM & DecoderLSTM# ============================================================================
+class EncoderLSTM:
+    """
+    Single-layer LSTM encoder mapping sequential relation/feature vectors x_t
+    into terminal hidden and cell states (h_T, c_T).
+    """
+
+    def __init__(self, input_dim: int, hidden_dim: int, seed: int = 101) -> None:
+        self.input_dim = input_dim
+        self.hidden_dim = hidden_dim
+        rng = random.Random(seed)
+        concat_dim = input_dim + hidden_dim
+
+        self.W_f = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_f = [1.0] * hidden_dim  # Forget gate initialized to +1 for gradient stability
+        self.W_i = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_i = [0.0] * hidden_dim
+        self.W_c = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_c = [0.0] * hidden_dim
+        self.W_o = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_o = [0.0] * hidden_dim
+
+    def step(
+        self, x_t: List[float], h_prev: List[float], c_prev: List[float]
+    ) -> Tuple[List[float], List[float]]:
+        if len(x_t) != self.input_dim:
+            raise ValueError(f"EncoderLSTM expected input_dim={self.input_dim}, got {len(x_t)}.")
+        xh = x_t + h_prev
+        f_t = [_sigmoid(v) for v in _matvec(self.W_f, xh, self.b_f)]
+        i_t = [_sigmoid(v) for v in _matvec(self.W_i, xh, self.b_i)]
+        c_tilde = [_tanh(v) for v in _matvec(self.W_c, xh, self.b_c)]
+        o_t = [_sigmoid(v) for v in _matvec(self.W_o, xh, self.b_o)]
+
+        c_t = _vec_add(_vec_hadamard(f_t, c_prev), _vec_hadamard(i_t, c_tilde))
+        h_t = _vec_hadamard(o_t, [_tanh(v) for v in c_t])
+        return h_t, c_t
+
+    def encode_sequence(
+        self, sequence: Sequence[List[float]]
+    ) -> Tuple[List[List[float]], List[float], List[float]]:
+        h_t = [0.0] * self.hidden_dim
+        c_t = [0.0] * self.hidden_dim
+        hidden_states: List[List[float]] = []
+
+        for x_t in sequence:
+            h_t, c_t = self.step(x_t, h_t, c_t)
+            hidden_states.append(h_t)
+
+        return hidden_states, h_t, c_t
+
+class DecoderLSTM:
+    """
+    Autoregressive LSTM decoder initialized from EncoderLSTM context (h_T, c_T),
+    projecting hidden states into output_dim sparse bridge vectors.
+    """
+
+    def __init__(self, output_dim: int, hidden_dim: int, seed: int = 202) -> None:
+        self.output_dim = output_dim
+        self.hidden_dim = hidden_dim
+        rng = random.Random(seed)
+        concat_dim = output_dim + hidden_dim
+
+        self.W_f = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_f = [1.0] * hidden_dim
+        self.W_i = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_i = [0.0] * hidden_dim
+        self.W_c = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_c = [0.0] * hidden_dim
+        self.W_o = _init_matrix(hidden_dim, concat_dim, rng)
+        self.b_o = [0.0] * hidden_dim
+
+        self.W_proj = _init_matrix(output_dim, hidden_dim, rng)
+        self.b_proj = [0.0] * output_dim
+
+    def step(
+        self, y_prev: List[float], h_prev: List[float], c_prev: List[float]
+    ) -> Tuple[List[float], List[float], List[float]]:
+        if len(y_prev) != self.output_dim:
+            raise ValueError(f"DecoderLSTM expected output_dim={self.output_dim}, got {len(y_prev)}.")
+        yh = y_prev + h_prev
+        f_t = [_sigmoid(v) for v in _matvec(self.W_f, yh, self.b_f)]
+        i_t = [_sigmoid(v) for v in _matvec(self.W_i, yh, self.b_i)]
+        c_tilde = [_tanh(v) for v in _matvec(self.W_c, yh, self.b_c)]
+        o_t = [_sigmoid(v) for v in _matvec(self.W_o, yh, self.b_o)]
+
+        c_t = _vec_add(_vec_hadamard(f_t, c_prev), _vec_hadamard(i_t, c_tilde))
+        h_t = _vec_hadamard(o_t, [_tanh(v) for v in c_t])
+        y_t = _matvec(self.W_proj, h_t, self.b_proj)
+        return y_t, h_t, c_t
+
+    def decode_sequence(
+        self,
+        steps: int,
+        init_h: List[float],
+        init_c: List[float],
+        seed_token: Optional[List[float]] = None,
+    ) -> List[List[float]]:
+        h_t = list(init_h)
+        c_t = list(init_c)
+        y_t = list(seed_token) if seed_token is not None else [0.0] * self.output_dim
+        outputs: List[List[float]] = []
+
+        for _ in range(steps):
+            y_t, h_t, c_t = self.step(y_t, h_t, c_t)
+            outputs.append(y_t)
+
+        return outputs
+
+# ============================================================================# 3. Seq2SeqSparseBridge# ============================================================================
+class Seq2SeqSparseBridge:
+    """
+    Bridges EncoderLSTM and DecoderLSTM outputs with a sparse gating filter,
+    maintaining an immutable SHA-256 hash-chained state ledger with 4-word
+    K_i = (b_{i,0}, b_{i,1}, b_{i,2}, b_{i,3}) commitments, checkpoint serialization,
+    and historical self-evaluation.
+    """
+
+    def __init__(
+        self,
+        input_dim: int = 4,
+        hidden_dim: int = 16,
+        output_dim: int = 4,
+        gate_threshold: float = 0.02,
+        seed: int = 303,
+    ) -> None:
+        self.input_dim = input_dim
+        self.hidden_dim = hidden_dim
+        self.output_dim = output_dim
+        self.gate_threshold = gate_threshold
+
+        self.encoder = EncoderLSTM(input_dim=input_dim, hidden_dim=hidden_dim, seed=seed)
+        self.decoder = DecoderLSTM(output_dim=output_dim, hidden_dim=hidden_dim, seed=seed + 1)
+        self.ledger: List[Dict[str, Any]] = []
+
+    def forward(
+        self,
+        sequence: Sequence[List[float]],
+        decode_steps: Optional[int] = None,
+        epoch: int = 0,
+        sub_mesh_id: str = "A",
+        record_ledger: bool = True,
+    ) -> Dict[str, Any]:
+        if not sequence:
+            raise ValueError("Seq2SeqSparseBridge.forward requires a non-empty input sequence.")
+
+        steps = decode_steps if decode_steps is not None else len(sequence)
+        _, h_T, c_T = self.encoder.encode_sequence(sequence)
+        raw_decoded = self.decoder.decode_sequence(steps=steps, init_h=h_T, init_c=c_T)
+
+        # Apply sparse bridge gating: zero out sub-threshold activations
+        sparse_outputs: List[List[float]] = []
+        non_zero_count = 0
+        total_elements = 0
+
+        for step_vec in raw_decoded:
+            gated_vec: List[float] = []
+            for val in step_vec:
+                total_elements += 1
+                if abs(val) >= self.gate_threshold:
+                    gated = round(val, 6)
+                    gated_vec.append(gated)
+                    non_zero_count += 1
+                else:
+                    gated_vec.append(0.0)
+            sparse_outputs.append(gated_vec)
+
+        sparsity_ratio = 1.0 - (non_zero_count / max(1, total_elements))
+        result: Dict[str, Any] = {
+            "sub_mesh_id": sub_mesh_id,
+            "epoch": epoch,
+            "steps_decoded": steps,
+            "non_zero_elements": non_zero_count,
+            "sparsity_ratio": round(sparsity_ratio, 6),
+            "sparse_outputs": sparse_outputs,
+        }
+
+        if record_ledger:
+            ledger_entry = self.append_ledger_entry(
+                event_type="FORWARD_PASS",
+                epoch=epoch,
+                sub_mesh_id=sub_mesh_id,
+                metrics={
+                    "steps_decoded": steps,
+                    "non_zero_elements": non_zero_count,
+                    "sparsity_ratio": round(sparsity_ratio, 6),
+                    "terminal_h_norm": round(math.sqrt(sum(v * v for v in h_T)), 6),
+                },
+            )
+            result["ledger_commitment_K_i"] = ledger_entry["commitment_K_i"]
+
+        return result
+
+    def append_ledger_entry(
+        self,
+        event_type: str,
+        epoch: int,
+        sub_mesh_id: str,
+        metrics: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """
+        Appends a tamper-evident entry linked to the previous digest and stamped with
+        4-word cryptographic tuple K_i = (b_{i,0}, b_{i,1}, b_{i,2}, b_{i,3}).
+        """
+        index = len(self.ledger)
+        prev_digest = self.ledger[-1]["digest_sha256"] if self.ledger else "0" * 64
+
+        body = {
+            "index": index,
+            "prev_digest": prev_digest,
+            "event_type": event_type,
+            "sub_mesh_id": sub_mesh_id,
+            "epoch": epoch,
+            "metrics": metrics,
+        }
+        digest, words_k_i = _derive_k_i_words(body)
+
+        entry = {
+            **body,
+            "digest_sha256": digest,
+            "commitment_K_i": words_k_i,
+        }
+        self.ledger.append(entry)
+        return entry
+
+    def export_checkpoint(self) -> str:
+        """Serializes weights, dimensions, and full hash-chained ledger to JSON."""
+        payload = {
+            "schema_version": "1.0.0",
+            "config": {
+                "input_dim": self.input_dim,
+                "hidden_dim": self.hidden_dim,
+                "output_dim": self.output_dim,
+                "gate_threshold": self.gate_threshold,
+            },
+            "encoder": {
+                "W_f": self.encoder.W_f,
+                "b_f": self.encoder.b_f,
+                "W_i": self.encoder.W_i,
+                "b_i": self.encoder.b_i,
+                "W_c": self.encoder.W_c,
+                "b_c": self.encoder.b_c,
+                "W_o": self.encoder.W_o,
+                "b_o": self.encoder.b_o,
+            },
+            "decoder": {
+                "W_f": self.decoder.W_f,
+                "b_f": self.decoder.b_f,
+                "W_i": self.decoder.W_i,
+                "b_i": self.decoder.b_i,
+                "W_c": self.decoder.W_c,
+                "b_c": self.decoder.b_c,
+                "W_o": self.decoder.W_o,
+                "b_o": self.decoder.b_o,
+                "W_proj": self.decoder.W_proj,
+                "b_proj": self.decoder.b_proj,
+            },
+            "ledger": self.ledger,
+        }
+        digest, words = _derive_k_i_words(payload)
+        payload["checkpoint_sha256"] = digest
+        payload["checkpoint_K_i"] = words
+        return json.dumps(payload, indent=2)
+
+    def import_checkpoint(self, checkpoint_json: str) -> Dict[str, Any]:
+        """Restores state from JSON and verifies checkpoint integrity & ledger chain."""
+        data = json.loads(checkpoint_json)
+        expected_digest = data.pop("checkpoint_sha256", None)
+        data.pop("checkpoint_K_i", None)
+
+        actual_digest, actual_words = _derive_k_i_words(data)
+        if expected_digest is not None and expected_digest != actual_digest:
+            raise ValueError("Checkpoint integrity check failed: SHA-256 mismatch.")
+
+        cfg = data["config"]
+        self.input_dim = cfg["input_dim"]
+        self.hidden_dim = cfg["hidden_dim"]
+        self.output_dim = cfg["output_dim"]
+        self.gate_threshold = cfg["gate_threshold"]
+
+        self.encoder = EncoderLSTM(input_dim=self.input_dim, hidden_dim=self.hidden_dim)
+        for k, v in data["encoder"].items():
+            setattr(self.encoder, k, copy.deepcopy(v))
+
+        self.decoder = DecoderLSTM(output_dim=self.output_dim, hidden_dim=self.hidden_dim)
+        for k, v in data["decoder"].items():
+            setattr(self.decoder, k, copy.deepcopy(v))
+
+        self.ledger = copy.deepcopy(data["ledger"])
+        audit = self.self_evaluate_state_history()
+        if not audit["chain_valid"]:
+            raise ValueError(f"Imported ledger failed hash-chain verification: {audit['errors']}")
+
+        return {
+            "imported": True,
+            "checkpoint_sha256": actual_digest,
+            "checkpoint_K_i": actual_words,
+            "ledger_entries": len(self.ledger),
+        }
+
+    def self_evaluate_state_history(self) -> Dict[str, Any]:
+        """
+        Audits the entire hash-chained ledger for cryptographic continuity and
+        analyzes sparsity / activation drift across epochs.
+        """
+        errors: List[str] = []
+        sparsity_series: List[float] = []
+        expected_prev = "0" * 64
+
+        for idx, entry in enumerate(self.ledger):
+            if entry["index"] != idx:
+                errors.append(f"Entry {idx}: index mismatch ({entry['index']}).")
+            if entry["prev_digest"] != expected_prev:
+                errors.append(f"Entry {idx}: broken prev_digest link.")
+
+            body = {
+                "index": entry["index"],
+                "prev_digest": entry["prev_digest"],
+                "event_type": entry["event_type"],
+                "sub_mesh_id": entry["sub_mesh_id"],
+                "epoch": entry["epoch"],
+                "metrics": entry["metrics"],
+            }
+            recomputed_digest, recomputed_words = _derive_k_i_words(body)
+            if recomputed_digest != entry["digest_sha256"]:
+                errors.append(f"Entry {idx}: digest_sha256 tampered or invalid.")
+            if tuple(entry["commitment_K_i"]) != recomputed_words:
+                errors.append(f"Entry {idx}: commitment_K_i mismatch.")
+
+            expected_prev = entry["digest_sha256"]
+            if "sparsity_ratio" in entry["metrics"]:
+                sparsity_series.append(float(entry["metrics"]["sparsity_ratio"]))
+
+        mean_sparsity = sum(sparsity_series) / len(sparsity_series) if sparsity_series else 0.0
+        sparsity_drift = (sparsity_series[-1] - sparsity_series[0]) if len(sparsity_series) >= 2 else 0.0
+
+        return {
+            "chain_valid": len(errors) == 0,
+            "total_entries": len(self.ledger),
+            "errors": errors,
+            "mean_sparsity_ratio": round(mean_sparsity, 6),
+            "sparsity_drift": round(sparsity_drift, 6),
+            "latest_commitment_K_i": self.ledger[-1]["commitment_K_i"] if self.ledger else None,
+        }
+
+# ============================================================================# 4. PipelineShell# ============================================================================
+class PipelineShell:
+    """
+    Top-level orchestration shell coordinating CustomPipelineArchitecture,
+    Seq2SeqSparseBridge, Terrestrial Head epoch transitions (e.g., 104 -> 105),
+    and adaptive capacity growth mechanics.
+    """
+
+    FINALIZED_STATUSES = {"CONSENSUS COMPLETE", "PROOF VERIFIED"}
+
+    def __init__(
+        self,
+        architecture: CustomPipelineArchitecture,
+        bridge: Seq2SeqSparseBridge,
+        anima_root_epoch: int = 0,
+        terrestrial_head_epoch: int = 104,
+        growth_loss_threshold: float = 0.05,
+        growth_step_size: int = 4,
+    ) -> None:
+        self.architecture = architecture
+        self.bridge = bridge
+        self.anima_root_epoch = anima_root_epoch
+        self.terrestrial_head_epoch = terrestrial_head_epoch
+        self.growth_loss_threshold = growth_loss_threshold
+        self.growth_step_size = growth_step_size
+        self.cycle_history: List[Dict[str, Any]] = []
+
+    def run_evaluation_cycle(
+        self,
+        sub_mesh_states: Sequence[Dict[str, Any]],
+        relations: Sequence[Tuple[str, str, str]],
+        max_kompressor_iters: int = 4,
+    ) -> Dict[str, Any]:
+        """
+        Executes a full evaluation and epoch synchronization cycle:
+          1. Compresses M_K relations via architecture.kompressor_loop.
+          2. Feeds sparse channel vectors through Seq2SeqSparseBridge.forward.
+          3. Evaluates Sub-Mesh statuses (CONSENSUS COMPLETE / PROOF VERIFIED vs
+             DELIBERATING / TEMPORARILY OFFLINE) to advance Terrestrial Head epoch.
+          4. Triggers apply_growth_mechanics if reconstruction loss exceeds threshold.
+        """
+        compression_report = self.architecture.kompressor_loop(
+            relations=relations,
+            max_iterations=max_kompressor_iters,
+        )
+
+        # Build sequence of 4-tuple channel vectors for Seq2SeqSparseBridge
+        seq_vectors: List[List[float]] = []
+        for a, b, c in relations:
+            vec = self.architecture.forward_triplet(a, b, c)
+            # Pad or slice to bridge.input_dim
+            aligned = (vec + [0.0] * self.bridge.input_dim)[: self.bridge.input_dim]
+            seq_vectors.append(aligned)
+
+        if not seq_vectors:
+            seq_vectors = [[0.0] * self.bridge.input_dim]
+
+        bridge_report = self.bridge.forward(
+            sequence=seq_vectors,
+            epoch=self.terrestrial_head_epoch + 1,
+            sub_mesh_id=self.architecture.sub_mesh_id,
+            record_ledger=True,
+        )
+
+        # Partition sub-meshes for Terrestrial Head commit
+        committed: List[Dict[str, Any]] = []
+        deferred: List[Dict[str, Any]] = []
+        epoch_slots = {"A": 0, "B": 0, "C": 0, "D": 0}
+        status_mask = {"A": 0, "B": 0, "C": 0, "D": 0}
+
+        for sm in sub_mesh_states:
+            sm_id = sm["sub_mesh_id"]
+            sm_epoch = int(sm["epoch"])
+            sm_status = str(sm["status"])
+            if sm_id in epoch_slots:
+                epoch_slots[sm_id] = sm_epoch
+                status_mask[sm_id] = 1 if sm_status in self.FINALIZED_STATUSES else 0
+
+            if sm_status in self.FINALIZED_STATUSES:
+                committed.append({"sub_mesh_id": sm_id, "epoch": sm_epoch, "status": sm_status})
+            else:
+                deferred.append({"sub_mesh_id": sm_id, "epoch": sm_epoch, "status": sm_status})
+
+        prev_head = self.terrestrial_head_epoch
+        self.terrestrial_head_epoch += 1
+
+        # Trigger growth mechanics if objective loss remains above threshold
+        final_loss = compression_report["final_objective"]["total_loss"]
+        growth_report = None
+        if final_loss > self.growth_loss_threshold:
+            growth_report = self.apply_growth_mechanics(expansion_units=self.growth_step_size)
+
+        history_audit = self.bridge.self_evaluate_state_history()
+        receipt_body = {
+            "anima_root_epoch": self.anima_root_epoch,
+            "terrestrial_head_transition": f"{prev_head} -> {self.terrestrial_head_epoch}",
+            "epoch_tuple_K_i": (epoch_slots["A"], epoch_slots["B"], epoch_slots["C"], epoch_slots["D"]),
+            "status_mask_K_i": (status_mask["A"], status_mask["B"], status_mask["C"], status_mask["D"]),
+            "committed_sub_meshes": committed,
+            "deferred_sub_meshes": deferred,
+            "compression_loss": round(final_loss, 6),
+            "bridge_sparsity_ratio": bridge_report["sparsity_ratio"],
+            "ledger_chain_valid": history_audit["chain_valid"],
+        }
+        receipt_digest, receipt_k_i = _derive_k_i_words(receipt_body)
+
+        cycle_result = {
+            **receipt_body,
+            "receipt_sha256": receipt_digest,
+            "receipt_commitment_K_i": receipt_k_i,
+            "growth_applied": growth_report,
+        }
+        self.cycle_history.append(cycle_result)
+        return cycle_result
+
+    def apply_growth_mechanics(self, expansion_units: int = 4) -> Dict[str, Any]:
+        """
+        Dynamically expands hidden dimensionality across CustomPipelineArchitecture
+        (theta_enc, theta_pool, theta_dense) and Seq2SeqSparseBridge (EncoderLSTM,
+        DecoderLSTM) while preserving existing learned weights.
+        """
+        if expansion_units <= 0:
+            raise ValueError("expansion_units must be positive.")
+
+        old_arch_hidden = self.architecture.hidden_dim
+        new_arch_hidden = old_arch_hidden + expansion_units
+        rng = random.Random(new_arch_hidden)
+
+        # Expand architecture theta_enc (rows), theta_pool (rows & cols), theta_dense (cols)
+        self.architecture.theta_enc.extend(
+            _init_matrix(expansion_units, self.architecture.embedding_dim * 3, rng, scale=0.05)
+        )
+        for row in self.architecture.theta_pool:
+            row.extend([rng.uniform(-0.05, 0.05) for _ in range(expansion_units)])
+        self.architecture.theta_pool.extend(
+            _init_matrix(expansion_units, new_arch_hidden, rng, scale=0.05)
+        )
+        for row in self.architecture.theta_dense:
+            row.extend([rng.uniform(-0.05, 0.05) for _ in range(expansion_units)])
+        self.architecture.hidden_dim = new_arch_hidden
+
+        # Expand EncoderLSTM & DecoderLSTM hidden capacity
+        old_bridge_hidden = self.bridge.hidden_dim
+        new_bridge_hidden = old_bridge_hidden + expansion_units
+
+        def _expand_lstm(lstm: Any, base_dim: int) -> None:
+            for gate_w_name, gate_b_name, bias_init in (
+                ("W_f", "b_f", 1.0),
+                ("W_i", "b_i", 0.0),
+                ("W_c", "b_c", 0.0),
+                ("W_o", "b_o", 0.0),
+            ):
+                w_mat: List[List[float]] = getattr(lstm, gate_w_name)
+                b_vec: List[float] = getattr(lstm, gate_b_name)
+                for r in w_mat:
+                    r.extend([rng.uniform(-0.05, 0.05) for _ in range(expansion_units)])
+                w_mat.extend(_init_matrix(expansion_units, base_dim + new_bridge_hidden, rng, scale=0.05))
+                b_vec.extend([bias_init] * expansion_units)
+            lstm.hidden_dim = new_bridge_hidden
+
+        _expand_lstm(self.bridge.encoder, self.bridge.input_dim)
+        _expand_lstm(self.bridge.decoder, self.bridge.output_dim)
+        for row in self.bridge.decoder.W_proj:
+            row.extend([rng.uniform(-0.05, 0.05) for _ in range(expansion_units)])
+        self.bridge.hidden_dim = new_bridge_hidden
+
+        entry = self.bridge.append_ledger_entry(
+            event_type="GROWTH_EXPANSION",
+            epoch=self.terrestrial_head_epoch,
+            sub_mesh_id=self.architecture.sub_mesh_id,
+            metrics={
+                "old_arch_hidden": old_arch_hidden,
+                "new_arch_hidden": new_arch_hidden,
+                "old_bridge_hidden": old_bridge_hidden,
+                "new_bridge_hidden": new_bridge_hidden,
+            },
+        )
+
+        return {
+            "expanded": True,
+            "architecture_hidden_dim": f"{old_arch_hidden} -> {new_arch_hidden}",
+            "bridge_hidden_dim": f"{old_bridge_hidden} -> {new_bridge_hidden}",
+            "ledger_commitment_K_i": entry["commitment_K_i"],
+        }
+
+# ============================================================================# Self-Contained Verification Run# ============================================================================
+if __name__ == "__main__":
+    arch = CustomPipelineArchitecture(sub_mesh_id="A", embedding_dim=4, hidden_dim=8, channels=4)
+    bridge = Seq2SeqSparseBridge(input_dim=4, hidden_dim=8, output_dim=4)
+    shell = PipelineShell(
+        architecture=arch,
+        bridge=bridge,
+        anima_root_epoch=0,
+        terrestrial_head_epoch=104,
+        growth_loss_threshold=0.01,
+    )
+
+    mesh_snapshot = [
+        {"sub_mesh_id": "A", "epoch": 208, "status": "CONSENSUS COMPLETE"},
+        {"sub_mesh_id": "B", "epoch": 317, "status": "DELIBERATING"},
+        {"sub_mesh_id": "C", "epoch": 156, "status": "PROOF VERIFIED"},
+        {"sub_mesh_id": "D", "epoch": 91, "status": "TEMPORARILY OFFLINE"},
+    ]
+    sample_relations = [("v0", "v1", "v2"), ("v1", "v2", "v0"), ("v2", "v0", "v1")]
+
+    receipt = shell.run_evaluation_cycle(mesh_snapshot, sample_relations, max_kompressor_iters=4)
+    checkpoint_blob = bridge.export_checkpoint()
+    restore_status = bridge.import_checkpoint(checkpoint_blob)
+
+    print("=== TERRESTRIAL HEAD EVALUATION CYCLE RECEIPT ===")
+    print(json.dumps(receipt, indent=2))
+    print("\n=== CHECKPOINT RESTORE & LEDGER VERIFICATION ===")
+    print(json.dumps(restore_status, indent=2))
+
+

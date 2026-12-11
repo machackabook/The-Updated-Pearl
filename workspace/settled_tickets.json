@@ -1,0 +1,17 @@
+[
+  {
+    "ticketId": "REAL-1",
+    "dedupeKey": "100:00d3d900655e7ca73a25db437060e90ced5c1850114d534a5ae24dfe69785a37:61",
+    "blockIndex": 100,
+    "nonce": 61,
+    "headerPrefix": "VERIFY_TEST_1796227704008|N=",
+    "blockHash": "00d3d900655e7ca73a25db437060e90ced5c1850114d534a5ae24dfe69785a37",
+    "zeroBits": 8,
+    "source": "OFFLINE_LOG",
+    "poolId": "POOL-BFT-01",
+    "rewardTau": 0.0061,
+    "zkVrfProof": "0fabedd719af256724ad5495d12d151dea9ac1c0c2c7eaeeabc4e0fa5ea0f485",
+    "batchId": "BATCH-MX6BLIOJ-8495",
+    "settledAt": "2026-12-02T16:08:24.020Z"
+  }
+]

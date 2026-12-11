@@ -1,0 +1,13 @@
+[
+  {
+    "batchId": "BATCH-MX6BLIOJ-8495",
+    "railPreference": "stripe",
+    "submittedCount": 2,
+    "newlyAcceptedCount": 1,
+    "duplicateSkippedCount": 0,
+    "rejectedCount": 1,
+    "totalVerifiedTau": 0.0061,
+    "railReceipts": [],
+    "settledAt": "2026-12-02T16:08:24.020Z"
+  }
+]

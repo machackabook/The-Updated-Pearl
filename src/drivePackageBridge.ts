@@ -7,6 +7,7 @@ import {
   User,
 } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
+import { gaiaAuthSession } from './authSessionClient.ts';
 
 export const DRIVE_SCOPES = [
   'https://www.googleapis.com/auth/drive.readonly',
@@ -139,6 +140,7 @@ let activeUid: string | null = null;
 let cachedAccessToken: string | null = null;
 let currentUser: User | null = null;
 let isSigningIn = false;
+let lastAuthError: { code: string; message: string; isIframeBlock: boolean } | null = null;
 
 function emitAuthState(): void {
   window.dispatchEvent(
@@ -188,8 +190,9 @@ export function getDriveBridgeState() {
   const activeSession = activeUid ? userSessions.get(activeUid) || null : null;
   const email = activeSession?.email || currentUser?.email || '';
   const displayName = activeSession?.displayName || currentUser?.displayName || '';
+  const inIframe = typeof window !== 'undefined' && window.self !== window.top;
   return {
-    signedIn: Boolean(currentUser && cachedAccessToken),
+    signedIn: Boolean((currentUser || activeUid) && cachedAccessToken),
     hasFirebaseUser: Boolean(currentUser),
     hasToken: Boolean(cachedAccessToken),
     activeUid: activeUid || currentUser?.uid || '',
@@ -201,6 +204,8 @@ export function getDriveBridgeState() {
     sessions,
     totalUsers: sessions.length,
     scopes: [...DRIVE_SCOPES],
+    inIframe,
+    lastAuthError,
   };
 }
 
@@ -274,6 +279,7 @@ export function initGaiaDriveBridge(): () => void {
     switchUser: switchActiveUser,
     removeUser: removeUserSession,
     signIn: googleDriveSignIn,
+    connectWithDirectAccessToken,
     signOut: googleDriveSignOut,
     signOutAll: googleDriveSignOutAll,
     promptWorkspaceCapabilitiesUpgrade,
@@ -292,8 +298,62 @@ export function initGaiaDriveBridge(): () => void {
   return unsub;
 }
 
+function explainPopupAuthError(err: unknown): { code: string; message: string; isIframeBlock: boolean } {
+  const code = String((err as { code?: string })?.code || 'auth/popup-error');
+  const rawMsg = err instanceof Error ? err.message : String(err);
+  const inIframe = typeof window !== 'undefined' && window.self !== window.top;
+  if (code === 'auth/unauthorized-domain') {
+    return {
+      code,
+      isIframeBlock: true,
+      message: `Domain "${window.location.hostname}" is not authorized for Firebase popup inside this embedded host. Add "${window.location.hostname}" to Firebase Auth -> Authorized Domains, OR click "Open in Top-Level Tab", OR use Direct OAuth Access Token below.`,
+    };
+  }
+  if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || (inIframe && code === 'auth/popup-closed-by-user')) {
+    return {
+      code,
+      isIframeBlock: true,
+      message: `Embedded browser blocked Google Sign-In popup (${code}). Click "Open in Top-Level Tab" to sign in outside the iframe, or connect via a temporary OAuth Access Token in memory below.`,
+    };
+  }
+  return { code, isIframeBlock: inIframe, message: rawMsg || `Google Sign-In failed (${code}).` };
+}
+
+export async function connectWithDirectAccessToken(rawToken: string) {
+  const accessToken = String(rawToken || '').trim();
+  if (accessToken.length < 16 || accessToken.length > 4096) {
+    throw new Error('Paste a valid Google OAuth2 access token (ya29...).');
+  }
+  lastAuthError = null;
+  const quota = await fetchDriveQuotaAndProfile(accessToken);
+  if (!quota || !quota.email) {
+    throw new Error('Token rejected by Google Drive API (/drive/v3/about). Confirm drive scope is granted.');
+  }
+  const uid = `oauth:${quota.email}`;
+  const session: UserSessionProfile = {
+    uid,
+    email: quota.email,
+    displayName: quota.displayName || quota.email,
+    accessToken,
+    signedInAt: new Date().toISOString(),
+    machackabookMatched: isMachackabookAccount(quota.email, quota.displayName),
+    quota,
+  };
+  userSessions.set(uid, session);
+  activeUid = uid;
+  cachedAccessToken = accessToken;
+  try {
+    await gaiaAuthSession.authenticateWithGoogleToken(accessToken);
+  } catch {
+    // Non-fatal if /ai auth check unavailable; Drive session stays active in memory
+  }
+  emitAuthState();
+  return getDriveBridgeState();
+}
+
 export async function googleDriveSignIn(loginHint?: string) {
   isSigningIn = true;
+  lastAuthError = null;
   try {
     const activeProvider = new GoogleAuthProvider();
     DRIVE_SCOPES.forEach((scope) => activeProvider.addScope(scope));
@@ -328,9 +388,18 @@ export async function googleDriveSignIn(loginHint?: string) {
     activeUid = session.uid;
     currentUser = result.user;
     cachedAccessToken = credential.accessToken;
+    try {
+      await gaiaAuthSession.authenticateWithGoogleToken(credential.accessToken);
+    } catch {
+      // Non-fatal
+    }
     emitAuthState();
     await fetchDriveQuotaAndProfile(credential.accessToken);
     return getDriveBridgeState();
+  } catch (err) {
+    lastAuthError = explainPopupAuthError(err);
+    emitAuthState();
+    throw new Error(lastAuthError.message);
   } finally {
     isSigningIn = false;
   }
@@ -371,9 +440,18 @@ export async function promptWorkspaceCapabilitiesUpgrade(loginHint?: string) {
     activeUid = session.uid;
     currentUser = result.user;
     cachedAccessToken = credential.accessToken;
+    try {
+      await gaiaAuthSession.authenticateWithGoogleToken(credential.accessToken);
+    } catch {
+      // Non-fatal
+    }
     emitAuthState();
     await fetchDriveQuotaAndProfile(credential.accessToken);
     return getDriveBridgeState();
+  } catch (err) {
+    lastAuthError = explainPopupAuthError(err);
+    emitAuthState();
+    throw new Error(lastAuthError.message);
   } finally {
     isSigningIn = false;
   }

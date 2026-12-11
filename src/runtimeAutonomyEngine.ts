@@ -4,6 +4,7 @@
  *   Mounted Local Device Files, Conductive Arbitrage Spreads, Mining Pool MoE Optimization & MCP tools.
  */
 import { gaiaDriveAlgorithms } from './driveAlgorithmsEngine.ts';
+import { gaiaAuthSession } from './authSessionClient.ts';
 import {
   deepCrawlGoogleDrive,
   extractCompactCodeBlocks,
@@ -112,7 +113,11 @@ class GaiaRuntimeAutonomyCoordinator {
 
   public async syncConfigFromServer(): Promise<AutonomyRuntimeConfig> {
     try {
-      const res = await fetch('/ai/autonomy-config');
+      const tok = gaiaAuthSession.getToken();
+      if (!tok) return this.config;
+      const res = await fetch('/ai/autonomy-config', {
+        headers: gaiaAuthSession.getAuthHeaders(),
+      });
       if (res.ok) {
         const data = (await res.json()) as { ok?: boolean; config?: Partial<AutonomyRuntimeConfig> };
         if (data.ok && data.config) {
@@ -138,11 +143,13 @@ class GaiaRuntimeAutonomyCoordinator {
       loopIntervalSec: Math.max(15, Math.min(300, Math.round(patch.loopIntervalSec ?? this.config.loopIntervalSec))),
     };
     try {
-      await fetch('/ai/autonomy-config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.config),
-      });
+      if (gaiaAuthSession.getToken()) {
+        await fetch('/ai/autonomy-config', {
+          method: 'POST',
+          headers: gaiaAuthSession.getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(this.config),
+        });
+      }
     } catch {
       // non-fatal
     }

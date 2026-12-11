@@ -6,6 +6,8 @@
  * - Full autonomous tool execution bridge with Decision Ledger & IndexedDB receipts
  */
 
+import { gaiaAuthSession } from './authSessionClient.ts';
+
 export type LiveOrbState =
   | 'IDLE'
   | 'CONNECTING'
@@ -232,6 +234,13 @@ class GaiaLiveVoiceClient {
 
   public async startSession(): Promise<void> {
     if (this.connected || this.state === 'CONNECTING') return;
+    if (!gaiaAuthSession.getToken()) {
+      this.state = 'ERROR';
+      this.lastError = 'Sign in via the Operator Auth / Google Sign-In bar before opening Gemini Live (/ai/live).';
+      this.pushTranscript('system', this.lastError);
+      this.emitState();
+      return;
+    }
     this.manualClose = false;
     this.lastError = null;
     this.state = 'CONNECTING';
@@ -267,8 +276,12 @@ class GaiaLiveVoiceClient {
       this.ws = socket;
 
       socket.onopen = () => {
+        const token = gaiaAuthSession.getToken();
+        if (token) {
+          socket.send(JSON.stringify({ type: 'auth', token }));
+        }
         this.connected = true;
-        this.state = this.micActive ? 'LISTENING' : 'LISTENING';
+        this.state = 'LISTENING';
         this.emitState();
         resolve();
       };

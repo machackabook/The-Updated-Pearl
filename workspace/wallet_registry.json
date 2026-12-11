@@ -1,0 +1,120 @@
+{
+  "coins": {
+    "BTC": {
+      "coin": "BTC",
+      "label": "Bitcoin",
+      "network": "BITCOIN_MAINNET",
+      "address": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "updatedAt": "2026-12-10T22:03:25.645Z",
+      "totalManifestedAmount": "0.00007999",
+      "payoutCount": 3
+    },
+    "ETH": {
+      "coin": "ETH",
+      "label": "Ethereum",
+      "network": "ETHEREUM_MAINNET",
+      "address": "",
+      "updatedAt": null,
+      "totalManifestedAmount": "0",
+      "payoutCount": 0
+    },
+    "SOL": {
+      "coin": "SOL",
+      "label": "Solana",
+      "network": "SOLANA_MAINNET",
+      "address": "",
+      "updatedAt": null,
+      "totalManifestedAmount": "0",
+      "payoutCount": 0
+    },
+    "USDC": {
+      "coin": "USDC",
+      "label": "USD Coin",
+      "network": "BASE",
+      "address": "",
+      "updatedAt": null,
+      "totalManifestedAmount": "0",
+      "payoutCount": 0
+    },
+    "LTC": {
+      "coin": "LTC",
+      "label": "Litecoin",
+      "network": "LITECOIN_MAINNET",
+      "address": "",
+      "updatedAt": null,
+      "totalManifestedAmount": "0",
+      "payoutCount": 0
+    },
+    "DOGE": {
+      "coin": "DOGE",
+      "label": "Dogecoin",
+      "network": "DOGECOIN_MAINNET",
+      "address": "",
+      "updatedAt": null,
+      "totalManifestedAmount": "0",
+      "payoutCount": 0
+    },
+    "XMR": {
+      "coin": "XMR",
+      "label": "Monero",
+      "network": "MONERO_MAINNET",
+      "address": "",
+      "updatedAt": null,
+      "totalManifestedAmount": "0",
+      "payoutCount": 0
+    }
+  },
+  "payouts": [
+    {
+      "payoutId": "WLT-BTC-MXI3SWGD-4CBFF5",
+      "coin": "BTC",
+      "network": "BITCOIN_MAINNET",
+      "address": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "verifiedTau": 1.25,
+      "cryptoAmount": "0.00003333 BTC",
+      "usdEquivalent": 3,
+      "paymentUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00003333",
+      "manifestDigestSha256": "bae5a276bc4728b54fe3c969e4e3278cb40eb27da8efbbe6dc1dcfcffdeb3ece",
+      "mode": "DIRECT_WALLET_PAYOUT_MANIFEST",
+      "onChainBroadcasted": false,
+      "note": "Signed payout manifest & URI created for configured wallet. Custody/signing remains external (no private keys stored on server).",
+      "batchId": null,
+      "escrowIds": [],
+      "createdAt": "2026-12-10T22:03:25.645Z"
+    },
+    {
+      "payoutId": "WLT-BTC-MXI3SV1U-DFF39C",
+      "coin": "BTC",
+      "network": "BITCOIN_MAINNET",
+      "address": "34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu",
+      "verifiedTau": 1.25,
+      "cryptoAmount": "0.00003333 BTC",
+      "usdEquivalent": 3,
+      "paymentUri": "bitcoin:34pRm1LCVwrswvE4Qa6XXta5GYdkxNc9zu?amount=0.00003333",
+      "manifestDigestSha256": "702f9b8a77d6490e2c9a0d3f061370b894180f78536e251beb4c33712ffd59ee",
+      "mode": "DIRECT_WALLET_PAYOUT_MANIFEST",
+      "onChainBroadcasted": false,
+      "note": "Signed payout manifest & URI created for configured wallet. Custody/signing remains external (no private keys stored on server).",
+      "batchId": null,
+      "escrowIds": [],
+      "createdAt": "2026-12-10T22:03:23.826Z"
+    },
+    {
+      "payoutId": "WLT-BTC-MX6BLIP4-1ACF3D",
+      "coin": "BTC",
+      "network": "BITCOIN_MAINNET",
+      "address": "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+      "verifiedTau": 0.5,
+      "cryptoAmount": "0.00001333 BTC",
+      "usdEquivalent": 1.2,
+      "paymentUri": "bitcoin:bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4?amount=0.00001333",
+      "manifestDigestSha256": "b9e6425ed5cb217b284a1c1103200416be0e644343df851a29d36f9397d9ac1a",
+      "mode": "DIRECT_WALLET_PAYOUT_MANIFEST",
+      "onChainBroadcasted": false,
+      "note": "Signed payout manifest & URI created for configured wallet. Custody/signing remains external (no private keys stored on server).",
+      "batchId": null,
+      "escrowIds": [],
+      "createdAt": "2026-12-02T16:08:24.040Z"
+    }
+  ]
+}
